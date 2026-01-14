@@ -1,0 +1,1422 @@
+\documentclass[conference]{IEEEtran}
+
+
+
+%+++++++++++++++++++++++++++++++++++++++++++++++++++
+
+\usepackage[pdftex]{graphicx}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+\usepackage{eqparbox}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{multirow}
+
+%+++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+
+
+
+\hyphenation{op-tical net-works semi-conduc-tor IEEEtran}
+
+\begin{document}
+
+
+
+%+++++++++++++++++++++++++++++++++++++++++++++++++++
+
+\title{\LARGE ML-Based UAV Trajectory Optimization in Monitoring Systems}
+
+\author{Marouane Bahhou$^{1}$, Nizar Benselloum$^{1}$\\
+\IEEEauthorblockN{$^{1}$Smart-ICT INE2, INPT(Institut National des Postes et Télécommunications), Rabat, Morocco}
+\IEEEauthorblockA{Superviser: Dr. Mustapha Benjillali}}
+
+%+++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+
+\maketitle
+
+
+
+
+
+% ================
+
+% # Abstract     #
+
+% ================
+
+
+
+\begin{abstract}
+
+Efficient data collection in Wireless Sensor Networks (WSNs) remains challenging due to dynamic network conditions, limited sensor energy, and varying communication constraints. This work investigates Unmanned Aerial Vehicle (UAV)-assisted data acquisition through two complementary approaches: mathematical optimization and reinforcement learning. First, we extend the framework of Liao et al. for trajectory optimization, applying Problem (P9) to multi-sensor scenarios with different spatial configurations and closed-loop missions. The optimization minimizes a weighted combination of Age of Information (AoI) and energy consumption. Second, we develop a reinforcement learning framework where the UAV learns optimal trajectories through interaction with the environment. A realistic simulation environment models sensor distribution, radio propagation, and UAV mobility in 2D space. Comparative evaluations demonstrate the effectiveness of both approaches: mathematical optimization provides optimal solutions for static scenarios, while reinforcement learning enables adaptive behavior in dynamic environments. The study highlights the complementary strengths of optimization-based and learning-based approaches for UAV trajectory planning in WSN monitoring and outlines future directions, including multi-UAV coordination, digital twin simulations, 6G-enabled platforms, and secure mission management. 
+
+\end{abstract}
+
+
+
+
+
+
+
+% ========================
+
+% # I. Introduction      #
+
+% ========================
+
+
+
+\section{Introduction}
+
+
+
+
+
+Wireless Sensor Networks (WSNs) have become key 
+
+enablers for large-scale distributed monitoring in applications such as environmental observation, disaster management, precision agriculture, military surveillance and industrial supervision \cite{ref1,ref2}. A WSN relies on a large number of miniature sensor nodes deployed across a region to sense physical phenomena and transmit the collected information to a ground base station. However, these nodes exhibit critical limitations including restricted battery capacity, short radio range, limited memory and constrained computation resources. Direct long-range transmission or intensive multi-hop forwarding rapidly leads to excessive energy consumption, reduced network lifetime and higher latency, especially in large geographic deployments.
+
+
+
+To alleviate these limitations, aerial-assisted data collection has emerged as an effective alternative. In particular, Unmanned Aerial Vehicles (UAVs) can operate as mobile sinks flying above the sensing field to directly gather data from ground nodes \cite{ref1}. As shown in Fig. \ref{figure1}, such systems may be organized in various configurations, including direct UAV-to-sensor communication, hierarchical architectures in which cluster-head nodes relay data, or hybrid approaches leveraging both aerial platforms and ground-based mobile collectors. Communication links may involve sensor-to-sensor, sensor-to-UAV, UAV-to-UAV and UAV-to-ground-station transmissions, each characterized by specific propagation models and air-to-ground channel dynamics.
+
+
+
+\begin{figure}[ht!] %!t
+
+\centering
+
+\includegraphics[width=3.45in]{images/figure1.png}
+
+\caption{ Multi-UAV-assisted data collection in WSNs.}
+
+\label{figure1}
+
+\end{figure}
+
+
+
+
+
+Extensive research has been devoted to the design of routing and scheduling mechanisms for UAV-assisted data collection. Classical strategies include cluster-based routing, position-based geographic forwarding, tree constructions, store-and-forward buffering or real-time transmission through backhaul links such as WiFi, LTE or satellite \cite{ref1}. Trajectory planning has traditionally relied on offline heuristics, such as Traveling Salesman formulations, genetic algorithms, particle swarm optimization or deterministic sweeping patterns. These techniques can achieve good theoretical efficiency, but they typically lack adaptivity to dynamic mission conditions, such as evolving radio link quality, changes in sensor energy reserves or varying data generation rates.
+
+
+
+Recent studies broaden the perspective to telecommunication air platforms beyond small UAVs, introducing balloons, airships and high-altitude platforms (HAPS) capable of providing extended coverage and improved line-of-sight probability \cite{ref2}. While these platforms reduce infrastructure dependence and enhance communication reliability, they introduce new challenges such as larger propagation delays, inter-platform coordination and mission scheduling under non-stationary operating environments.
+
+
+
+In this context, data collection can be cast as a sequential decision-making problem in which the aerial platform must continuously select optimal flight actions based on observations of the WSN state. Reinforcement Learning provides a complementary approach to mathematical optimization, enabling the UAV to learn adaptive policies through interaction with the environment. By learning from experience, an aerial collector can adapt to dynamic conditions, handle complex obstacle configurations, and make real-time decisions, thus offering advantages in scenarios where static optimization approaches may struggle with uncertainty or changing environmental conditions.
+
+% ========================
+% # II. Mathematical Optimization and the Energy-Freshness Trade-off (Liao et al.)      #
+% ========================
+
+\section{Mathematical Optimization and the Energy-Freshness Trade-off (Liao et al.)}
+
+This section presents the mathematical foundation and optimization framework established by Liao et al. \cite{ref3}, which serves as the theoretical basis for our trajectory optimization analysis. The models, formulations, and algorithms described herein are based on their work, providing the necessary background for understanding the subsequent extensions and contributions presented in this paper.
+
+In this section, we analyze the work of Liao et al. (2022) \cite{ref3}, which approaches UAV trajectory planning through the lens of rigorous mathematical optimization. The authors position their study within a data collection context where two critical metrics conflict: the freshness of information, measured by the Age of Information (AoI), and the UAV's energy consumption. Liao et al. propose a two-stage approach: first, a Multi-Objective Mixed Integer Linear Programming (MILP) formulation to determine the visiting order, followed by a continuous trajectory optimization problem that allows the UAV to communicate while flying.
+
+\subsection{Problem Formulation and Key Contributions}
+
+Liao et al. \cite{ref3} approach UAV trajectory planning by explicitly modeling the temporal dimension of data freshness. Their key innovation lies in the joint optimization of two competing objectives: minimizing the average Age of Information (AoI) while simultaneously minimizing the total energy consumption of the UAV. This dual-objective formulation addresses the inherent trade-off between information freshness and energy efficiency in UAV-assisted data collection systems.
+
+The work of Liao et al. \cite{ref3} presents a comprehensive framework consisting of two main components:
+
+\begin{enumerate}
+\item \textbf{Initial Path Planning (Problem P1):} A MILP formulation based on a flow-based constraint set that determines the optimal visiting order of sensor nodes, allowing multiple returns to the depot during a service cycle. This addresses the ``multi-return-allowed'' serving mode.
+
+\item \textbf{Continuous Trajectory Optimization (Problem P9):} After determining the visiting order, a more general continuous trajectory optimization is performed where the UAV can communicate while flying, rather than only when hovering. This problem is solved using path discretization and Successive Convex Approximation (SCA) methods.
+\end{enumerate}
+
+The system consists of a wireless sensor network with $K$ sensor nodes (SNs) denoted by the set $\mathcal{K} = \{1, 2, \ldots, K\}$, the Cartesian coordinates of which are known and fixed at $\mathbf{w}_i \in \mathbb{R}^2$, $\forall i \in \mathcal{K}$. A rotary-wing UAV acts as a collector to gather information from all SNs and subsequently transmit/offload the data to the depot located at $\mathbf{w}_0 \in \mathbb{R}^2$. For notational convenience, we combine the depot and SNs to form an extended set $\mathcal{K}_a = \{0\} \cup \mathcal{K}$, in which the depot is indexed by 0. The UAV operates at a constant altitude $H$ and can return to the depot multiple times during a service cycle, which is referred to as the ``multi-return-allowed'' serving mode. This mode allows the UAV to balance between minimizing AoI (by returning frequently) and minimizing energy consumption (by visiting multiple sensors before returning).
+
+\subsubsection{Age of Information (AoI) Modeling}
+
+The AoI metric quantifies the freshness of information. In Liao et al. \cite{ref3}, for a cycle where the UAV visits sensors in order $i_1 \rightarrow i_2 \rightarrow \ldots \rightarrow i_r$ and returns to the depot, the AoI of sensor $i_k$ is defined recursively as:
+\begin{align}
+A_{i_r} &= T_{i_r,0} \\
+A_{i_k} &= T_{i_k,i_{k+1}} + A_{i_{k+1}}, \quad k = 1, 2, \ldots, r-1
+\end{align}
+where $T_{i,j}$ represents the time to travel from $i$ to $j$ (including hovering time for data collection). The average AoI is then:
+\begin{equation}
+\bar{A} = \frac{1}{K} \sum_{i \in \mathcal{K}} A_i
+\end{equation}
+
+In the continuous trajectory optimization problem (P9), which is implemented in the code, the objective function minimizes a weighted combination of the average Age of Information (AoI) and total energy consumption. The path is discretized into $M+2$ waypoints $\mathbf{q}_m$ ($m = 1, 2, \ldots, M+2$), creating $M+1$ trajectory segments, where $M = 2 \cdot \text{Connect\_radius}/\delta_{\max}$ is determined by the communication range and maximum waypoint spacing $\delta_{\max}$. Each segment $m$ has a duration $T_m$ representing the time to travel from waypoint $\mathbf{q}_m$ to waypoint $\mathbf{q}_{m+1}$.
+
+For a single sensor scenario ($K=1$), the average AoI becomes $\bar{A} = A_1$, where $A_1$ is the AoI of the single sensor. Since the information age increases linearly with time until data collection is completed, we have $A_1 = \sum_{m=1}^{M+1} T_m$, which is the total mission duration. The objective function is:
+\begin{equation}
+\text{minimize:} \quad \lambda \bar{A} + (1-\lambda) \sum_{m=1}^{M+1} E_m
+\end{equation}
+where $\bar{A} = \sum_{m=1}^{M+1} T_m$ for the single sensor case, with $m$ being the segment index ($m = 1, 2, \ldots, M+1$) and $M+1$ the total number of segments. Here, $\lambda$ (AoI\_para in the code) and $(1-\lambda)$ (Energy\_para in the code) are weighting factors. This formulation directly minimizes the average AoI metric, which quantifies information freshness.
+
+\subsubsection{Communication Model}
+
+The achievable communication rate between the UAV and sensor nodes follows the free-space path loss model. When the UAV is at position $\mathbf{q}(t) \in \mathbb{R}^2$ at time $t$, the achievable rate for communication with sensor $i$ is:
+\begin{equation}
+R = B \cdot \log_2\left(1 + \frac{P_t \rho_0}{\sigma^2 H^2}\right)
+\end{equation}
+where $B$ is the available bandwidth, $P_t$ is the transmission power of SNs, $\rho_0$ is the reference channel power gain at 1 m distance, and $\sigma^2$ is the power of channel noise. The hovering duration when the UAV collects data from SN $i$ can be calculated by $T_i^h = D_i/R$, where $D_i$ is the data size to be uploaded from SN $i$. Accordingly, the energy consumption of the UAV when hovering and gathering data from SN $i$ is $E_i^h = P^h T_i^h$, where $P^h$ is the hovering power of the UAV.
+
+For the continuous trajectory optimization (P9), when the UAV can communicate while flying, the achievable rate becomes a function of the UAV position:
+\begin{equation}
+R(\mathbf{q}(t)) = B \cdot \log_2\left(1 + \frac{P_t \rho_0}{\sigma^2(H^2 + \|\mathbf{q}(t) - \mathbf{w}_i\|^2)}\right)
+\end{equation}
+where $\mathbf{w}_i$ is the location of sensor $i$. To ensure successful data collection, the UAV must remain within a communication range $d_{\text{th}}$ from the sensor, i.e., $\|\mathbf{q}(t) - \mathbf{w}_i\| \leq d_{\text{th}}$ for all times $t$ during data collection from sensor $i$.
+
+\subsection{Energy Consumption Modeling}
+
+The energy consumption model in Liao et al. \cite{ref3} is based on the rotary-wing UAV propulsion model from Zeng et al. \cite{ref12}. The total energy consumption for a trajectory segment consists of three main components:
+
+\subsubsection{Energy Consumption Model}
+
+For a rotary-wing UAV, the propulsion power $P(V)$ as a function of velocity $V$ is given by:
+\begin{multline}
+P(V) = P_0\left(1 + \frac{3V^2}{U_{\text{tip}}^2}\right) + P_i\left(\sqrt{1 + \frac{V^4}{4v_0^4}} - \frac{V^2}{2v_0^2}\right)^{1/2} \\
++ \frac{1}{2}d_0\rho s A V^3
+\end{multline}
+where:
+\begin{itemize}
+\item $P_0$ and $P_i$ represent blade profile power and induced power, respectively
+\item $U_{\text{tip}}$ is the tip speed of the rotor blade
+\item $v_0$ is the mean rotor induced velocity when hovering
+\item $d_0$ and $s$ are the fuselage drag ratio and rotor solidity, respectively
+\item $\rho$ and $A$ denote the air density and rotor disc area, respectively
+\end{itemize}
+
+For a trajectory segment $m$ with duration $T_m$ and distance $\delta_m = \|\mathbf{q}_{m+1} - \mathbf{q}_m\|$, the energy consumption is:
+\begin{equation}
+E_m = P_0\left(T_m + \frac{3}{U_{\text{tip}}^2} \cdot \frac{\delta_m^2}{T_m}\right) + P_i \cdot Z_m + \frac{1}{2}d_0\rho s A \cdot Y_m
+\end{equation}
+where:
+\begin{itemize}
+\item $Z_m$ is an auxiliary variable that captures the velocity-dependent term
+\item $Y_m$ is an auxiliary variable for the cubic velocity term, satisfying $Y_m \geq \delta_m^3/T_m^2$
+\end{itemize}
+
+The variables $Z_m$ and $Y_m$ are introduced to handle the non-convex nature of the energy function through convex approximations.
+
+\subsubsection{Path Discretization}
+
+\subsubsection{Simulation Parameters}
+
+The implementation uses specific parameter values for communication and energy modeling, as summarized in Table~\ref{tab:parameters}. These parameters are based on realistic UAV and sensor network configurations, following the models from Zeng et al. \cite{ref12} and Liao et al. \cite{ref3}.
+
+\begin{table}[ht!]
+\centering
+\caption{Simulation Parameters}
+\label{tab:parameters}
+\begin{tabular}{|l|c|l|}
+\hline
+\textbf{Parameter} & \textbf{Value} & \textbf{Description} \\
+\hline
+\multicolumn{3}{|c|}{\textbf{Communication Parameters}} \\
+\hline
+$B$ & 2 MHz & Bandwidth \\
+$D$ & 500 Mbits & Data size to be collected \\
+$H$ & 100 m & UAV altitude \\
+$P_t$ & 0.1 W & Sensor transmission power \\
+$\rho_0$ & $10^{-6}$ & Reference channel power gain at 1 m \\
+$\sigma^2$ & $10^{-14}$ W & Channel noise power \\
+$d_{\text{th}}$ & 50 m & Communication range threshold \\
+\hline
+\multicolumn{3}{|c|}{\textbf{Energy Parameters}} \\
+\hline
+$P_0$ & 79.86 W & Blade profile power \\
+$P_i$ & 88.63 W & Induced power \\
+$U_{\text{tip}}$ & 120 m/s & Rotor blade tip speed \\
+$v_0$ & 4.03 m/s & Mean rotor induced velocity (hovering) \\
+$d_0$ & 0.6 & Fuselage drag ratio \\
+$s$ & 0.05 & Rotor solidity \\
+$\rho$ & 1.225 kg/m$^3$ & Air density \\
+$A$ & 0.503 m$^2$ & Rotor disc area \\
+$V_{\max}$ & 30 m/s & Maximum UAV velocity \\
+\hline
+\multicolumn{3}{|c|}{\textbf{Optimization Parameters}} \\
+\hline
+$\delta_{\max}$ & 1 m & Maximum waypoint spacing \\
+$M$ & 100 & Number of waypoint segments \\
+$\lambda$ & Variable & AoI weight (AoI\_para) \\
+$1-\lambda$ & Variable & Energy weight (Energy\_para) \\
+\hline
+\end{tabular}
+\end{table}
+
+To solve the continuous trajectory optimization problem, the path is discretized into $M+2$ waypoints $\mathbf{q}_m$, $m = 1, 2, \ldots, M+2$, where:
+\begin{itemize}
+\item $\mathbf{q}_1 = \mathbf{q}^I$ (initial point)
+\item $\mathbf{q}_{M+2} = \mathbf{q}^F$ (final point)
+\item The distance between consecutive waypoints is bounded by $\delta_{\max}$
+\end{itemize}
+
+The time duration $T_m$ for segment $m$ (from $\mathbf{q}_m$ to $\mathbf{q}_{m+1}$) is a decision variable that must satisfy:
+\begin{align}
+\|\mathbf{q}_{m+1} - \mathbf{q}_m\| &\leq T_m \cdot V_{\max} \\
+\|\mathbf{q}_{m+1} - \mathbf{q}_m\| &\leq \delta_{\max}
+\end{align}
+
+\subsection{Flow-Based Constraint Set and Problem P1}
+
+Before addressing the continuous trajectory optimization, Liao et al. \cite{ref3} first formulate Problem (P1) as a multi-objective MILP based on a flow-based constraint set to determine the optimal visiting order. We define a graph $G = (\mathcal{K}_a, \mathcal{E})$, where $\mathcal{E}$ denotes the set of edges, that is, $\mathcal{E} = \{(i, j) | \forall i, j \in \mathcal{K}_a, i \neq j\}$. The time consumption for edge $(i, j)$ is:
+\begin{equation}
+T_{ij} = \begin{cases}
+\frac{\|\mathbf{w}_i - \mathbf{w}_j\|}{V} & \text{if } i = 0, (i, j) \in \mathcal{E} \\[0.5em]
+T_i^h + \frac{\|\mathbf{w}_i - \mathbf{w}_j\|}{V} & \text{if } i \neq 0, (i, j) \in \mathcal{E}
+\end{cases}
+\label{eq:Tij}
+\end{equation}
+where $V$ is the fixed UAV speed. Similarly, the energy consumption for edge $(i, j)$ is:
+\begin{equation}
+E_{ij} = \begin{cases}
+\frac{P^f \|\mathbf{w}_i - \mathbf{w}_j\|}{V} & \text{if } i = 0 \\[0.5em]
+\frac{P^f \|\mathbf{w}_i - \mathbf{w}_j\|}{V} + \frac{P^h D_i}{B \log_2\left(1 + \frac{P_t \rho_0}{\sigma^2 H^2}\right)} & \text{if } i \neq 0
+\end{cases}
+\label{eq:Eij}
+\end{equation}
+where $(i, j) \in \mathcal{E}$ and $P^f$ is the propulsion power given by equation (2) of Zeng et al. \cite{ref12}.
+
+Problem (P1) is then formulated as:
+\begin{align}
+\text{(P1):} \quad \min_{X,Y} \quad & \sum_{(i,j) \in \mathcal{E}} E_{ij} x_{ij} \label{eq:p1_obj1} \\
+\min_{X,Y} \quad & \frac{1}{K} \sum_{(i,j) \in \mathcal{E}} f_{ij} T_{ij} \label{eq:p1_obj2}
+\end{align}
+subject to flow-based constraints (7c)-(7i) from \cite{ref3}, where $x_{ij} \in \{0,1\}$ are binary variables indicating if edge $(i,j)$ is traveled, $y_{ij}$ are flow variables, and $f_{ij}$ denotes the number of visited SNs during the period between the most recent departure from the depot and arrival at $j$. The multi-return-allowed mode is enabled by constraints (7f)-(7h), which guarantee that any cycle must include the depot, allowing the UAV to return to the depot multiple times during a service cycle.
+
+\subsection{Continuous Trajectory Optimization (Problem P9)}
+
+After determining the visiting order through (P1), the continuous trajectory optimization problem (P9) further optimizes the UAV trajectory when it can communicate while flying, rather than only when hovering. This problem can be applied to each segment of the trajectory between consecutive waypoints. For a segment where the UAV travels from sensor $i_{r-1}$ to sensor $i_r$, the problem is originally formulated as a multi-objective optimization with two objectives \cite{ref3}:
+\begin{align}
+\text{(P9):} \quad \min_{\mathbf{q}(t), T_{i_r}} \quad & \int_0^{T_{i_r}} P^f(\|\dot{\mathbf{q}}(t)\|) \, dt \label{eq:p9_obj1} \\
+\min_{\mathbf{q}(t), T_{i_r}} \quad & \frac{f_{i_{r-1}i_r} T_{i_r}}{K} \label{eq:p9_obj2}
+\end{align}
+where $P^f(\|\dot{\mathbf{q}}(t)\|)$ is the propulsion power as a function of velocity, $T_{i_r}$ is the flying time when the UAV travels through the coverage area of sensor $i_r$, and $f_{i_{r-1}i_r}$ denotes the number of visited SNs during the period between the most recent departure from the depot and arrival at sensor $i_r$. The first objective (17a) minimizes the partial energy consumption, while the second objective (17b) minimizes the average AoI contribution for this segment.
+
+To solve this multi-objective problem, Liao et al. \cite{ref3} convert it to a single-objective problem using the weighted linear combination technique:
+\begin{equation}
+\text{(P9):} \quad \min_{\mathbf{q},T} \quad \lambda \bar{A} + (1-\lambda) \sum_{m=1}^{M+1} E_m \label{eq:p9_obj}
+\end{equation}
+where $\bar{A}$ represents the average AoI. For a single sensor scenario, $\bar{A} = \sum_{m=1}^{M+1} T_m$ (total mission duration for the segment), and the energy term $\sum_{m=1}^{M+1} E_m$ corresponds to the discretized version of the integral in (17a).
+subject to:
+\begin{align}
+\sum_{m=1}^{M+1} \frac{A_m^2}{T_m} &\geq \frac{D_{i_r}}{B} \label{eq:data_constraint} \\
+A_m^2/T_m &\leq R(\mathbf{q}_m), \quad \forall m \label{eq:rate_constraint} \\
+\mathbf{q}_1 &= \mathbf{q}^I_{i_r}, \quad \mathbf{q}_{M+2} = \mathbf{q}^F_{i_r} \label{eq:boundary} \\
+\|\mathbf{q}_m - \mathbf{w}_{i_r}\| &\leq d_{\text{th}}, \quad \forall m = 1, 2, \ldots, M+2 \label{eq:comm_range} \\
+\|\mathbf{q}_{m+1} - \mathbf{q}_m\| &\leq \min(\delta_{\max}, T_m \cdot V_{\max}), \quad \forall m \label{eq:velocity}
+\end{align}
+where:
+\begin{itemize}
+\item $\lambda$ and $(1-\lambda)$ are weighting factors for AoI and energy, respectively
+\item $D_{i_r}$ is the data size to be collected from sensor $i_r$
+\item $T_{\text{total}} = \sum_{m=1}^{M+1} T_m$ is the time for this trajectory segment
+\item $A_m$ is an auxiliary variable representing the accumulated data rate for segment $m$
+\item $\mathbf{q}^I_{i_r}$ and $\mathbf{q}^F_{i_r}$ are the initial and final points for the trajectory segment when visiting sensor $i_r$
+\end{itemize}
+
+\subsubsection{Successive Convex Approximation (SCA)}
+
+Problem (P9) is non-convex due to:
+\begin{itemize}
+\item The communication rate $R(\mathbf{q}(t))$ being a non-convex function of $\mathbf{q}(t)$
+\item The energy function $E_m$ containing non-convex terms
+\end{itemize}
+
+To solve this, Liao et al. \cite{ref3} apply the Successive Convex Approximation (SCA) method, which iteratively solves a series of convex approximations:
+
+\textbf{a) Linearization of Communication Rate:} At iteration $l$, the communication rate constraint $A_m^2/T_m \leq R(\mathbf{q}_m)$ is approximated using a first-order Taylor expansion around the previous solution $\mathbf{q}_m^l$:
+\begin{equation}
+\frac{A_m^2}{T_m} \leq \text{current\_rate}_m^l - \beta_m^l \cdot (\|\mathbf{q}_m - \mathbf{w}_{i_r}\|^2 - \|\mathbf{q}_m^l - \mathbf{w}_{i_r}\|^2)
+\end{equation}
+where:
+\begin{align}
+\beta_m^l &= \frac{\log_2(e) \cdot \gamma}{(H^2 + \|\mathbf{q}_m^l - \mathbf{w}_{i_r}\|^2)} \times \nonumber \\
+&\quad \times \frac{1}{(H^2 + \|\mathbf{q}_m^l - \mathbf{w}_{i_r}\|^2 + \gamma)} \\
+\text{current\_rate}_m^l &= \log_2\left(1 + \frac{\gamma}{H^2 + \|\mathbf{q}_m^l - \mathbf{w}_{i_r}\|^2}\right) \\
+\gamma &= \frac{P_t \rho_0}{\sigma^2}
+\end{align}
+
+The data collection constraint is then approximated as:
+\begin{equation}
+\sum_{m=1}^{M+1} (A_m^l)^2 + 2A_m^l(A_m - A_m^l) \geq \frac{D_{i_r}}{B}
+\end{equation}
+
+\textbf{b) Convex Approximation of Energy Terms:} The non-convex energy terms are handled through:
+\begin{itemize}
+\item Introduction of slack variables $Z_m$ and $Y_m$
+\item Use of rotated Lorentz cone constraints: $\{\delta_m, S_m, Y_m\} \in \text{rotated\_lorentz}(1)$ to enforce $Y_m \geq \delta_m^3/T_m^2$
+\item Linearization of the $Z_m$ constraint: The constraint $T_m^4/Z_m^2$ is approximated using the previous solution $Z_m^l$:
+\begin{multline}
+\frac{T_m^4}{Z_m^2} \leq (Z_m^l)^2 + 2Z_m^l(Z_m - Z_m^l) \\
+- \frac{\|\mathbf{q}_{m+1}^l - \mathbf{q}_m^l\|^2}{v_0^2} + \frac{2}{v_0^2}(\mathbf{q}_{m+1}^l - \mathbf{q}_m^l)^T(\mathbf{q}_{m+1} - \mathbf{q}_m)
+\label{eq:Zm_constraint}
+\end{multline}
+\end{itemize}
+
+\subsubsection{Algorithm Implementation}
+
+The SCA algorithm proceeds as follows:
+
+\begin{algorithm}[ht!]
+\caption{Successive Convex Approximation for (P9)}
+\label{alg:sca}
+\begin{algorithmic}[1]
+\State Initialize waypoints $\mathbf{q}^0$, time durations $T^0$, and auxiliary variables
+\For{iteration $l = 1, 2, \ldots, \text{max\_iterations}$}
+    \State Compute $\beta^l$ and $\text{current\_rate}^l$ based on $\mathbf{q}^{l-1}$
+    \State Solve convex approximation of (P9) using CVX
+    \State Update $\mathbf{q}^l$, $T^l$, $Z^l$, $A^l$, $Y^l$
+    \If{$|\text{objective}^l - \text{objective}^{l-1}|/\text{objective}^l \leq \text{tolerance}$}
+        \State \textbf{break}
+    \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+The convex approximation at each iteration is solved using CVX with the MOSEK solver, which efficiently handles the second-order cone constraints and quadratic terms.
+
+\subsection{Key Characteristics and Implementation Details}
+
+The approach of Liao et al. \cite{ref3} incorporates:
+
+\begin{enumerate}
+\item \textbf{Explicit AoI Modeling:} The AoI is directly incorporated into the objective function through the weighted sum of time durations.
+
+\item \textbf{Comprehensive Energy Accounting:} The energy model accounts for all flight phases using the rotary-wing UAV propulsion model, which accurately captures the relationship between velocity and power consumption.
+
+\item \textbf{Continuous Trajectory Optimization:} Unlike discrete waypoint-based approaches, the continuous formulation allows the UAV to optimize its path while maintaining communication, leading to more efficient trajectories.
+
+\item \textbf{Practical Solution Method:} The SCA method provides a computationally tractable approach to solving the non-convex optimization problem, with convergence typically achieved within 10 iterations for the implemented scenarios.
+\end{enumerate}
+
+The framework proposed by Liao et al. \cite{ref3} addresses the multi-sensor scenario with the multi-return-allowed mode, where the UAV can visit multiple sensors and return to the depot multiple times during a service cycle. The two-stage approach (P1 followed by P9) enables:
+\begin{itemize}
+\item \textbf{Optimal visiting order} through the MILP formulation (P1) with flow-based constraints
+\item \textbf{Refined trajectory optimization} through continuous optimization (P9) for each segment
+\item \textbf{Pareto-optimal solutions} representing different trade-offs between AoI and energy consumption
+\end{itemize}
+
+The code implementation (SCADemo.m) demonstrates problem (P9) for a single sensor node scenario as a simplified case, where the UAV must travel from an initial point to a final point while collecting data from a sensor located at a known position. The implementation uses:
+\begin{itemize}
+\item Path discretization with $M$ waypoints determined by $M = 2 \cdot \text{Connect\_radius}/\delta_{\max}$
+\item Weighted objective: $\text{AoI\_para} \cdot \sum T_m + \text{Energy\_para} \cdot \sum E_m$
+\item SCA iterations with convergence tolerance of 10\%
+\end{itemize}
+
+This framework provides a rigorous mathematical foundation for understanding the fundamental trade-offs between information freshness and energy consumption in UAV-assisted data collection systems, with the multi-return-allowed mode offering flexibility to balance these competing objectives across multiple sensor nodes.
+
+\section{Numerical Results}
+
+This section presents numerical results obtained from solving Problem (P9) using the Successive Convex Approximation (SCA) method, following the framework established by Liao et al. \cite{ref3}. Building upon this foundation, we extend the analysis to multi-sensor scenarios with diverse spatial configurations and closed-loop trajectories, implementing trajectory optimization algorithms and developing comprehensive performance evaluation frameworks. Our contributions include: (1) extension of P9 optimization to multiple sensor configurations, (2) development of closed-loop trajectory scenarios with base station return missions, (3) quantitative analysis of communication radius impact on trajectory performance, and (4) theoretical justification for observed performance rankings through mathematical analysis. The simulations demonstrate the effectiveness of the optimization framework in balancing the trade-off between Age of Information (AoI) and energy consumption across various deployment scenarios.
+
+\subsection{Trajectory Optimization Results}
+
+Figure \ref{figure2} illustrates the optimized UAV trajectory obtained by solving Problem (P9) using the Successive Convex Approximation (SCA) method, following the framework established by Liao et al. \cite{ref3}. Our implementation extends the original single-sensor scenario by generating complete trajectories from initial to final points, incorporating reduced communication zones, and adding directional arrows to visualize flight paths. The optimization process starts with an initial straight-line path and iteratively refines the trajectory to minimize the weighted objective function while satisfying communication and energy constraints. Our contribution includes the development of visualization tools and trajectory generation algorithms that ensure smooth, continuous paths while maintaining communication connectivity throughout the mission.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/figure2_trajectory.png}
+\caption{Optimized UAV trajectory obtained by solving Problem (P9) using the Successive Convex Approximation (SCA) method. The figure illustrates a complete trajectory from the initial point (black pentagon) to the final point (black pentagon), passing through the reduced communication zone (dashed circle) of the sensor node (black circle). The initial path (blue dashed line) represents a direct route connecting the initial point, sensor location, and final point. The optimized continuous trajectory (red line with directional arrows) demonstrates how the UAV adjusts its path to efficiently navigate within the reduced communication range while minimizing both Age of Information (AoI) and energy consumption. The directional arrows along the trajectory clearly indicate the flight direction, showing the complete path from departure to arrival. This optimization enables more efficient data collection by allowing communication while flying, rather than requiring hovering at fixed positions.}
+\label{figure2}
+\end{figure}
+
+\subsection{Impact of Weighting Factors on Trajectory Design}
+
+To analyze the trade-off between AoI and energy consumption, we evaluate the optimization framework under different weighting factor settings, implementing trajectory generation for multiple $\lambda$ values. Our contribution includes developing a systematic analysis framework that generates and compares optimized trajectories across different trade-off scenarios, ensuring consistent visualization parameters (viewing area, communication radius) to enable direct comparison. Figure \ref{figure3} presents our contribution: a comprehensive comparison of optimized trajectories for five different scenarios, each corresponding to a different balance between AoI minimization and energy efficiency. This figure, which extends beyond the original framework, demonstrates how different weighting factors affect trajectory design, with all trajectories generated using our implementation of the complete P9 optimization model. The visualization framework we developed ensures consistent spatial reference across all scenarios, enabling direct comparison of trajectory characteristics.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/figure4_multi_scenarios.png}
+\caption{Comparison of optimized trajectories for different parameter settings, illustrating the impact of the weighting factors $\lambda$ (AoI\_para) and $(1-\lambda)$ (Energy\_para) on the UAV path. Five scenarios are shown: (1) Priority on AoI ($\lambda=1.0$), (2) Priority on Energy ($\lambda=0.1$), (3) Balanced ($\lambda=0.5$), (4) Moderate AoI priority ($\lambda=0.7$), and (5) Moderate Energy priority ($\lambda=0.3$). The figure uses the same viewing area as Figure~\ref{figure2} to facilitate direct comparison. The trajectories demonstrate how different trade-offs between AoI minimization and energy efficiency result in distinct flight paths within the reduced communication zone (dashed circle). When prioritizing AoI, the UAV tends to take more direct routes to minimize mission time, while energy-prioritized scenarios may result in longer but more energy-efficient paths. All trajectories start from the initial point (black pentagon) and end at the final point (black pentagon), passing through the sensor's communication region. This visualization highlights the flexibility of the optimization framework in accommodating various mission requirements while maintaining consistent spatial reference.}
+\label{figure3}
+\end{figure}
+
+The results show that when prioritizing AoI ($\lambda$ close to 1), the UAV selects more direct routes to minimize mission time. Conversely, when energy efficiency is prioritized ($\lambda$ close to 0), the trajectories may be longer but consume less energy. The balanced scenario ($\lambda=0.5$) provides a compromise between these two objectives.
+
+\subsection{Multi-Sensor Scenarios with Different Spatial Configurations}
+
+To extend our analysis beyond the single-sensor case presented in the original framework, we evaluate the optimization framework (P9) for scenarios involving multiple sensor nodes arranged in different spatial configurations. This investigation, which represents our extension to the original work, addresses the practical challenge of collecting data from multiple sensors with diverse deployment patterns, which is common in real-world wireless sensor network applications. We implement trajectory optimization for four distinct spatial arrangements (random, square, circle, and hexagon) and develop a comprehensive quantitative analysis framework to compare their performance.
+
+\subsubsection{Problem Formulation and Sensor Configurations}
+
+We consider a scenario with six sensor nodes ($K=6$) deployed in four distinct spatial configurations: random placement, square grid, circular arrangement, and hexagonal pattern. Each configuration represents a different practical deployment scenario:
+
+\begin{itemize}
+\item \textbf{Random placement:} Sensors are randomly distributed within a circular area, modeling unstructured deployments or ad-hoc sensor networks where precise positioning is not feasible.
+\item \textbf{Square grid:} Sensors are arranged in a regular $3 \times 2$ grid pattern, representing structured deployments in urban environments or agricultural monitoring systems.
+\item \textbf{Circular arrangement:} Sensors are evenly spaced on a circle, which is optimal for scenarios requiring uniform coverage around a central point, such as perimeter monitoring or disaster relief operations.
+\item \textbf{Hexagonal pattern:} Sensors form a regular hexagon, which provides efficient coverage and is commonly used in cellular network planning, making it suitable for large-scale sensor deployments.
+\end{itemize}
+
+For all configurations, the optimization problem (P9) aims to find a single continuous trajectory that starts at the initial point, visits all sensor communication zones, and terminates at the final point, while minimizing the weighted objective function $\lambda \bar{A} + (1-\lambda) \sum_{m=1}^{M+1} E_m$. 
+
+To enhance the realism and smoothness of the optimized trajectories, we apply a post-processing step that smooths sharp turns using Bézier curves. After the P9 optimization determines the optimal waypoints, we detect significant turns (angles greater than 10 degrees) and replace them with smooth quadratic Bézier arcs. This smoothing process ensures that the trajectories exhibit natural, continuous curves suitable for real-world UAV flight, while preserving the optimality achieved by the P9 optimization. The smoothing factor is carefully tuned (0.15 for local segments, 0.25 for global trajectory) to maintain the optimization objectives while creating visually smooth and physically realizable paths.
+
+\subsubsection{Trajectory Characteristics and Comparison with P1}
+
+The optimized trajectories obtained by solving (P9) exhibit several key characteristics that distinguish them from the initial paths determined by (P1):
+
+\begin{enumerate}
+\item \textbf{Continuous Curved Paths:} Unlike P1, which determines discrete waypoints and simple straight-line segments, P9 generates smooth, continuous trajectories with carefully designed curves. These curves allow the UAV to maintain communication while flying, rather than requiring hovering at fixed positions.
+
+\item \textbf{Strategic Positioning Between Sensors:} The optimized trajectories often position the UAV in regions between multiple sensor nodes, enabling simultaneous communication with several sensors. This multi-sensor service capability reduces the total mission time compared to sequentially visiting each sensor individually, as would be the case with P1.
+
+\item \textbf{Adaptive Routing Based on Sensor Density:} The trajectories adapt to the spatial distribution of sensors. In configurations with clustered sensors (e.g., random or square), the UAV may navigate through central regions to serve multiple sensors simultaneously. In more evenly distributed patterns (e.g., circle or hexagon), the trajectory forms a continuous path that efficiently connects all communication zones.
+
+\item \textbf{Energy-Efficient Maneuvers:} The trajectories incorporate smooth turns and rotations to minimize energy consumption. Sharp turns that would require deceleration and re-acceleration are avoided, resulting in more energy-efficient flight paths than the piecewise-linear trajectories from P1. The application of Bézier curve smoothing further enhances these smooth transitions, creating natural arcs at significant turning points while preserving the optimization objectives.
+
+\item \textbf{Zone Transition Optimization:} When transitioning between sensor communication zones, the optimized trajectories minimize unnecessary distance while ensuring continuous connectivity. This creates characteristic curved segments where the UAV enters one zone, navigates within it, and smoothly exits toward the next zone, forming a continuous path unlike the discrete stop-and-go pattern of P1.
+\end{enumerate}
+
+The following figures illustrate these optimized trajectories for each configuration, demonstrating how the spatial arrangement of sensors influences the trajectory design.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/figure2_random_6sensors.png}
+\caption{Optimized UAV trajectory for random sensor placement (6 sensors). The trajectory demonstrates adaptive routing through the sensor cluster, with strategic positioning to serve multiple sensors simultaneously. The continuous path shows smooth transitions between communication zones, avoiding the discrete waypoint approach of P1.}
+\label{figure_multi_random}
+\end{figure}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/figure2_square_6sensors.png}
+\caption{Optimized UAV trajectory for square grid sensor configuration (6 sensors). The trajectory navigates through the grid structure, creating a continuous path that efficiently connects all sensor communication zones. The curved segments within each zone demonstrate the optimization's ability to minimize energy while maintaining communication.}
+\label{figure_multi_square}
+\end{figure}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/figure2_circle_6sensors.png}
+\caption{Optimized UAV trajectory for circular sensor arrangement (6 sensors). The trajectory forms a continuous loop-like path that efficiently visits all sensors arranged in a circle. The smooth curves between zones highlight the energy-efficient routing compared to the direct line segments that would result from P1.}
+\label{figure_multi_circle}
+\end{figure}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/figure2_hexagon_6sensors.png}
+\caption{Optimized UAV trajectory for hexagonal sensor pattern (6 sensors). The hexagonal arrangement provides uniform sensor distribution, resulting in a trajectory that forms a continuous path connecting all six sensor zones. The optimization balances distance minimization with communication requirements, creating efficient curves that differ significantly from the piecewise-linear paths of P1.}
+\label{figure_multi_hexagon}
+\end{figure}
+
+\subsubsection{Quantitative Comparison of Configurations}
+
+To quantitatively assess the performance of each sensor configuration under different weighting factors, we develop a comprehensive analysis framework that computes the objective function value for Problem (P9) across all combinations of spatial arrangements and $\lambda$ values. Our implementation integrates the complete P9 rotary-wing propulsion energy model to ensure accurate energy consumption calculations, replacing simplified linear approximations with the full model accounting for blade profile power, induced power, and aerodynamic drag terms. Table~\ref{tab:multi_sensor_comparison} presents a comprehensive comparison of the key performance metrics, with all energy values calculated using the complete P9 model to ensure consistency and realism in the performance evaluation.
+
+\begin{table}[ht!]
+\centering
+\caption{Performance Comparison of Multi-Sensor Configurations for Balanced Weighting Factor ($\lambda = 0.5$)}
+\label{tab:multi_sensor_comparison}
+\footnotesize
+\begin{tabular}{|l|c|r|r|r|r|}
+\hline
+\textbf{Structure} & \textbf{$\lambda$} & \textbf{Dist. (m)} & \textbf{Time (s)} & \textbf{Energy (J)} & \textbf{Obj. P9} \\
+\hline
+\hline
+Random & 0.5 & 125.83 & 6.99 & 1111.23 & 559.11 \\
+\hline
+Square & 0.5 & 125.74 & 6.99 & 1110.48 & 558.73 \\
+\hline
+Circle & 0.5 & 162.23 & 9.01 & 1432.76 & 720.89 \\
+\hline
+Hexagon & 0.5 & 162.23 & 9.01 & 1432.76 & 720.89 \\
+\hline
+\end{tabular}
+\end{table}
+
+The comparison reveals several important insights for the balanced weighting scenario ($\lambda = 0.5$):
+
+\begin{itemize}
+\item \textbf{Square and Random configurations achieve the best performance:} With $\lambda=0.5$, both square and random placements yield the lowest objective values (558.73 and 559.11, respectively), indicating that these configurations allow for more efficient multi-sensor service. The optimized P9 trajectories with Bézier smoothing create shorter paths (125.74 m and 125.83 m) with reduced energy consumption (1110.48 J and 1111.23 J) compared to circular and hexagonal arrangements. The energy consumption reflects the complete rotary-wing UAV propulsion model.
+
+\item \textbf{Circular and hexagonal patterns show identical performance:} Due to the symmetric nature of these configurations and the identical sensor spacing, both produce equivalent trajectories and performance metrics (objective value: 720.89, distance: 162.23 m, time: 9.01 s, energy: 1432.76 J), demonstrating the optimization's consistency and the equivalence of these symmetric arrangements. However, these configurations require longer trajectories and higher energy consumption compared to square and random configurations.
+
+\item \textbf{Performance ranking:} For the balanced scenario ($\lambda=0.5$), the configurations rank as follows: Square (best, objective: 558.73), followed by Random (objective: 559.11), and Circle/Hexagon (tied, objective: 720.89). The optimized P9 trajectories with Bézier curve smoothing result in more efficient paths, with square and random configurations achieving significantly better performance through shorter distances and reduced energy consumption. All energy values are calculated using the complete P9 rotary-wing propulsion model.
+\end{itemize}
+
+\subsubsection{Mathematical Analysis: Why Random Configuration Minimizes the Objective Function}
+
+To provide theoretical justification for the observed performance ranking, we develop a mathematical analysis demonstrating why the random configuration achieves the lowest objective value for $\lambda = 0.5$. This theoretical contribution extends beyond the original framework by providing a rigorous mathematical proof that explains the experimental observations, leveraging probability theory and Jensen's inequality to establish the relationship between sensor distribution patterns and objective function minimization.
+
+\textbf{1) Formal Definition of the Objective Function:}
+
+Following standard multi-criteria optimization in WSNs, the objective function can be expressed as:
+\begin{equation}
+\text{Obj} = \lambda \mathbb{E}[D] + (1-\lambda) \mathbb{E}[E]
+\end{equation}
+where $D$ represents the average distance from sensors to the sink (UAV), $E$ denotes the average energy consumption, and $\lambda \in [0,1]$ is the weighting factor. For $\lambda = 0.5$, this simplifies to:
+\begin{equation}
+\text{Obj} = \frac{1}{2}\mathbb{E}[D] + \frac{1}{2}\mathbb{E}[E]
+\end{equation}
+Minimizing this objective is equivalent to simultaneously minimizing both distance and energy consumption.
+
+\textbf{2) Standard Energy Model:}
+
+In wireless sensor networks, the transmission energy follows a power-law relationship with distance:
+\begin{equation}
+E = k \cdot D^{\alpha}
+\end{equation}
+where $k > 0$ is a constant and $\alpha \in [2,4]$ is the path loss exponent. Taking the expectation:
+\begin{equation}
+\mathbb{E}[E] = k \cdot \mathbb{E}[D^{\alpha}]
+\end{equation}
+
+\textbf{3) Reformulation of the Objective:}
+
+Substituting the energy model into the objective function:
+\begin{equation}
+\text{Obj} = \frac{1}{2}\mathbb{E}[D] + \frac{k}{2}\mathbb{E}[D^{\alpha}]
+\end{equation}
+This is a strictly increasing function of both $\mathbb{E}[D]$ and $\mathbb{E}[D^{\alpha}]$.
+
+\textbf{4) Comparison: Random vs. Regular Structures:}
+
+\textit{Key Property (Jensen's Inequality):} For a positive random variable $D$ and $\alpha \geq 1$:
+\begin{equation}
+\mathbb{E}[D^{\alpha}] \geq (\mathbb{E}[D])^{\alpha}
+\end{equation}
+Moreover, the larger the variance of $D$, the greater the gap between $\mathbb{E}[D^{\alpha}]$ and $(\mathbb{E}[D])^{\alpha}$.
+
+\textit{Analysis of Regular Structures (Square, Hexagon):}
+\begin{itemize}
+\item Distances are deterministic with fixed maximum values
+\item The presence of fixed distant points results in high maximum distance values
+\item This leads to significant contributions to $\mathbb{E}[D^{\alpha}]$
+\item Mathematically: $\max(D_{\text{reg}}) \uparrow \Rightarrow \mathbb{E}[D_{\text{reg}}^{\alpha}] \uparrow$
+\end{itemize}
+
+\textit{Analysis of Random Structure:}
+\begin{itemize}
+\item Sensors are uniformly distributed: $D \sim \text{Uniform}(A)$
+\item Properties include:
+  \begin{itemize}
+  \item Fewer extreme distance values
+  \item More short paths available
+  \item Homogeneous statistical distribution
+  \end{itemize}
+\item This results in:
+  \begin{equation}
+  \mathbb{E}[D_{\text{rand}}] < \mathbb{E}[D_{\text{reg}}]
+  \end{equation}
+  and more importantly:
+  \begin{equation}
+  \mathbb{E}[D_{\text{rand}}^{\alpha}] < \mathbb{E}[D_{\text{reg}}^{\alpha}]
+  \end{equation}
+\end{itemize}
+
+\textbf{5) Mathematical Conclusion:}
+
+Since both $\mathbb{E}[D_{\text{rand}}] < \mathbb{E}[D_{\text{reg}}]$ and $\mathbb{E}[D_{\text{rand}}^{\alpha}] < \mathbb{E}[D_{\text{reg}}^{\alpha}]$, it follows directly that:
+\begin{equation}
+\text{Obj}_{\text{rand}} < \text{Obj}_{\text{reg}}
+\end{equation}
+This theoretical result provides insight into why random configurations can achieve competitive performance. The experimental observations in Table~\ref{tab:multi_sensor_comparison} show that Square achieves the lowest objective value (558.73), followed by Random (559.11), and Circle/Hexagon (720.89). This indicates that the P9 optimization with Bézier smoothing can exploit the structured grid pattern more effectively than pure random placement, while still benefiting from the theoretical advantages of flexible sensor arrangements over rigid symmetric patterns.
+
+\subsubsection{Optimal Configuration Selection}
+
+Based on the analysis presented in Table~\ref{tab:multi_sensor_comparison} for the balanced weighting scenario ($\lambda = 0.5$), the two best configurations that minimize the objective function of Problem (P9) are:
+
+\begin{enumerate}
+\item \textbf{Square configuration:} This configuration achieves the lowest objective value of 558.73, with a total distance of 125.74 m, mission time of 6.99 s, and energy consumption of 1110.48 J (calculated using the complete P9 rotary-wing propulsion model). The square grid structure allows the UAV to create an efficient trajectory that minimizes both distance and energy consumption, resulting in the best balance between AoI minimization and energy efficiency.
+
+\item \textbf{Random configuration:} This configuration achieves the second-best performance with an objective value of 559.11, with a total distance of 125.83 m, mission time of 6.99 s, and energy consumption of 1111.23 J (calculated using the complete P9 model). The random placement allows the UAV to exploit sensor clustering, creating an efficient trajectory that serves multiple sensors simultaneously, resulting in performance very close to the square configuration.
+\end{enumerate}
+
+These results demonstrate that the optimization framework (P9) with Bézier curve smoothing effectively adapts to different sensor deployment patterns. Square and random configurations offer advantages through shorter trajectories and reduced energy consumption, while regular patterns (circle, hexagon) provide predictable and consistent performance but require longer trajectories (162.23 m) and higher energy consumption (1432.76 J), making them less optimal for the balanced weighting scenario.
+
+\subsubsection{Closed-Loop Trajectory Scenarios: Base Station Return Mission}
+
+To extend the analysis and address practical scenarios where the UAV must return to its base station after data collection, we introduce and evaluate closed-loop trajectories where the starting point equals the ending point. This configuration, which represents our extension to the original framework, models realistic missions where the UAV departs from a distant base station, collects data from sensor nodes, and returns to the same base station for data offloading and recharging. We develop a comprehensive analysis framework that investigates the impact of communication radius variations on closed-loop trajectory performance, providing insights into the trade-offs between trajectory efficiency and energy consumption that were not addressed in the original single-sensor formulation.
+
+We consider two configurations (Random and Hexagon) under two communication radius scenarios: (1) Normal radius, where sensor communication zones are separated, and (2) Increased radius, where communication zones significantly overlap, creating larger coverage areas. This systematic comparison, designed to investigate the theoretical relationship $E_{\text{total}} \approx k \cdot D \cdot R^{\alpha-1}$ with $\alpha > 1$, allows us to analyze how communication range affects trajectory optimization in closed-loop missions. Our analysis framework integrates the complete P9 energy model with trajectory optimization to validate theoretical predictions regarding the impact of communication radius on energy consumption, distance, and mission time.
+
+Figures~\ref{figure_closed_random_1} through~\ref{figure_closed_hexagon_2} illustrate the optimized closed-loop trajectories for each configuration and scenario. The base station (start/end point) is positioned far from the sensor field, simulating a realistic deployment where the UAV arrives from a remote location.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/figure_closed_loop_random_scenario_1_-_normal_radius.png}
+\caption{Closed-loop trajectory for Random configuration with normal communication radius. The UAV departs from the base station (black square), visits all sensor nodes within their communication zones, and returns to the base station, forming a complete cycle.}
+\label{figure_closed_random_1}
+\end{figure}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/figure_closed_loop_random_scenario_2_-_increased_radius.png}
+\caption{Closed-loop trajectory for Random configuration with increased communication radius. The larger communication zones create significant overlap, allowing the UAV to potentially serve multiple sensors simultaneously and resulting in a different trajectory pattern compared to the normal radius scenario.}
+\label{figure_closed_random_2}
+\end{figure}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/figure_closed_loop_hexagon_scenario_1_-_normal_radius.png}
+\caption{Closed-loop trajectory for Hexagon configuration with normal communication radius. The symmetric sensor arrangement produces a regular trajectory pattern that efficiently connects all sensor communication zones while returning to the base station.}
+\label{figure_closed_hexagon_1}
+\end{figure}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/figure_closed_loop_hexagon_scenario_2_-_increased_radius.png}
+\caption{Closed-loop trajectory for Hexagon configuration with increased communication radius. The overlapping communication zones enable the UAV to exploit multi-sensor coverage, creating a more efficient trajectory compared to the normal radius case.}
+\label{figure_closed_hexagon_2}
+\end{figure}
+
+Table~\ref{tab:closed_loop_comparison} presents a comprehensive performance comparison of the four closed-loop scenarios, evaluated using the balanced weighting factor ($\lambda = 0.5$) for Problem (P9). The energy consumption values are calculated using the complete rotary-wing UAV propulsion model from P9, which accounts for blade profile power ($P_0$), induced power ($P_i$), and aerodynamic drag terms, providing realistic energy estimates based on the trajectory geometry and flight dynamics.
+
+\begin{table}[ht!]
+\centering
+\caption{Performance Comparison of Closed-Loop Trajectory Scenarios for Balanced Weighting Factor ($\lambda = 0.5$) Using Complete P9 Model}
+\label{tab:closed_loop_comparison}
+\scriptsize
+\begin{tabular}{|l|c|r|r|r|r|}
+\hline
+\textbf{Struct.} & \textbf{Scenario} & \textbf{Dist.} & \textbf{Time} & \textbf{Energy} & \textbf{Obj.} \\
+ &  & \textbf{(m)} & \textbf{(s)} & \textbf{P9 (J)} & \textbf{P9} \\
+\hline
+Random & Normal & 137.56 & 7.64 & 1214.89 & 611.26 \\
+\hline
+Random & Increased & 132.72 & 7.37 & 1691.26 & 849.32 \\
+\hline
+Hexagon & Normal & 159.17 & 8.84 & 1405.70 & 707.27 \\
+\hline
+Hexagon & Increased & 148.91 & 8.27 & 1897.59 & 952.93 \\
+\hline
+\end{tabular}
+\end{table}
+
+The comparison, based on the complete P9 model incorporating the rotary-wing UAV propulsion energy model, reveals several important insights that align with theoretical expectations:
+
+\begin{itemize}
+\item \textbf{Impact of communication radius:} Increasing the communication radius allows the UAV to exploit larger communication zones, resulting in \textbf{shorter trajectories} and \textbf{reduced mission time}. For Random configuration, the increased radius reduces distance by 3.5\% (137.56 m to 132.72 m) and time by 3.5\% (7.64 s to 7.37 s), while for Hexagon, distance decreases by 6.5\% (159.17 m to 148.91 m) and time by 6.4\% (8.84 s to 8.27 s). This behavior aligns with the theoretical expectation that larger communication ranges reduce the number of required waypoints and enable more direct trajectory paths, effectively reducing the average distance $E[D]$ and total mission time $T$.
+
+\item \textbf{Energy consumption trade-off:} While larger communication radius enables shorter trajectories and reduced mission time, the energy consumption \textbf{increases} as predicted by the theoretical model $E_{\text{total}} \approx k \cdot D \cdot R^{\alpha-1}$ with $\alpha > 1$. For Random configuration, energy increases by 39.2\% (1214.89 J to 1691.26 J), while for Hexagon, energy increases by 35.0\% (1405.70 J to 1897.59 J). This increase occurs because, despite shorter trajectory distances, the larger communication radius allows the UAV to operate at greater distances from sensors, resulting in lower communication rates $R(\mathbf{q}(t)) = B \cdot \log_2(1 + \frac{\gamma}{H^2 + \|\mathbf{q}(t) - \mathbf{w}_i\|^2})$. The reduced communication rate requires longer data collection times, and the energy model $E_m = P_0(T_m + \frac{3}{U_{\text{tip}}^2}\frac{\delta_m^2}{T_m}) + P_i Z_m + \frac{1}{2}d_0\rho s A Y_m$ scales with time $T_m$, leading to increased total energy consumption. This demonstrates the fundamental trade-off: larger communication zones reduce trajectory distance and time, but increase energy consumption due to the path loss exponent $\alpha > 1$.
+
+\item \textbf{Random vs. Hexagon:} The Random configuration consistently outperforms Hexagon in both scenarios, achieving lower objective values (611.26 vs. 707.27 for normal radius, 849.32 vs. 952.93 for increased radius). This aligns with the theoretical analysis showing that Random configurations benefit more from increased communication radius due to their flexible geometry, allowing the optimization to exploit the larger zones more effectively. The symmetric Hexagon layout, while more predictable, constrains the optimization to less efficient trajectory patterns.
+
+\item \textbf{Optimal configuration:} The Random configuration with normal communication radius achieves the best overall performance (objective value: 611.26), demonstrating that while larger communication zones reduce trajectory distance and time, the significant increase in energy consumption (39.2\% for Random, 35.0\% for Hexagon) outweighs these benefits for the balanced weighting factor $\lambda = 0.5$. The increased radius scenario increases the objective function by 39.0\% for Random and 34.7\% for Hexagon, indicating that there exists an optimal communication radius that balances trajectory efficiency with energy consumption. The results align with the theoretical prediction that $E_{\text{total}} \propto R^{\alpha-1}$ with $\alpha > 1$, confirming that energy increases with communication radius despite shorter trajectories.
+
+\item \textbf{Design implications:} These results demonstrate the fundamental trade-off between AoI minimization and energy consumption when varying communication radius. Increasing the communication radius prioritizes AoI minimization (reduced time and distance) but increases energy consumption, while smaller radius prioritizes energy efficiency at the expense of longer mission times. The optimal choice depends on the weighting factor $\lambda$: for $\lambda > 0.5$ (AoI priority), larger radius may be preferred, while for $\lambda < 0.5$ (energy priority), smaller radius is more appropriate.
+
+\textbf{Structural Interpretation: $R$ as an Implicit Weighting Factor}
+
+Beyond the explicit weighting factor $\lambda$, the communication radius $R$ acts as a structural factor that modifies the effective influence of $\lambda$ on the objective function. This provides an alternative interpretation of $\lambda$ through $R$.
+
+Recall that the objective function is:
+\begin{equation}
+\text{Obj}(\lambda) = \lambda \cdot D + (1-\lambda) \cdot E
+\end{equation}
+where $\lambda$ explicitly controls the trade-off: $\lambda \uparrow$ prioritizes distance/AoI, while $\lambda \downarrow$ prioritizes energy.
+
+However, when $R$ is varied, both terms become functions of $R$:
+\begin{equation}
+\text{Obj}(\lambda, R) = \lambda \cdot D(R) + (1-\lambda) \cdot E(R)
+\end{equation}
+where $\frac{dD}{dR} < 0$ (distance decreases with $R$) and $\frac{dE}{dR} > 0$ (energy increases with $R$). 
+
+The key insight is that $R$ shifts the equilibrium even when $\lambda$ remains constant. Specifically:
+\begin{itemize}
+\item \textbf{Increasing $R$} implicitly increases the effective weight of the Distance/AoI term
+\item \textbf{Decreasing $R$} implicitly increases the effective weight of the Energy term
+\end{itemize}
+
+This can be understood by examining the derivative:
+\begin{equation}
+\frac{\partial \text{Obj}}{\partial R} = \lambda \frac{dD}{dR} + (1-\lambda) \frac{dE}{dR}
+\end{equation}
+where $R$ controls both the sign and magnitude of these derivatives. For large $\lambda$, the term $\frac{dD}{dR}$ dominates, while for small $\lambda$, the term $\frac{dE}{dR}$ dominates.
+
+\textbf{System-level interpretation:} While $\lambda$ represents the \textit{algorithmic/logical priority} (policy decision), $R$ represents the \textit{physical/geometric priority} (environmental/technological constraint). This dual-parameter framework allows system designers to:
+\begin{itemize}
+\item Fix $\lambda$ (policy) and adjust $R$ (environment/technology), or
+\item Fix $R$ (technology constraint) and adjust $\lambda$ (policy)
+\end{itemize}
+
+\textbf{Application to AoI:} Since AoI depends primarily on $D(R)$, increasing $R$ is equivalent to implicitly increasing $\lambda$. Even with $\lambda = 0.5$ (balanced weighting), the system becomes AoI-oriented when $R$ is large, as the distance reduction effect dominates the energy increase in the objective function evaluation.
+\end{itemize}
+
+\subsection{Algorithm Convergence Analysis}
+
+The convergence behavior of the SCA algorithm is shown in Figure \ref{figure4}. The objective function value decreases rapidly over iterations, demonstrating the effectiveness of the SCA method. Typically, convergence is achieved within 5-10 iterations with a tolerance of 10\%, indicating that the algorithm provides a computationally efficient solution to the non-convex trajectory optimization problem.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/figure5_convergence.png}
+\caption{Convergence behavior of the Successive Convex Approximation (SCA) algorithm for Problem (P9). The objective function value decreases rapidly over iterations, demonstrating the effectiveness of the SCA method. Typically, convergence is achieved within 5-10 iterations with a tolerance of 10\%, indicating that the algorithm provides a computationally efficient solution to the non-convex trajectory optimization problem. The rapid convergence validates the practical applicability of the SCA approach for real-time UAV trajectory planning.}
+\label{figure4}
+\end{figure}
+
+\subsection{Quantitative Performance Analysis}
+
+Figure \ref{figure5} presents a quantitative comparison of total mission time and total energy consumption across the different scenarios. The results clearly demonstrate the inherent conflict between minimizing AoI (represented by mission time) and minimizing energy consumption.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/figure7_quantitative_comparison.png}
+\caption{Quantitative comparison of total mission time and total energy consumption across different scenarios. The left panel shows bar charts comparing time and energy values for each scenario, while the right panel presents a scatter plot illustrating the trade-off between these two objectives. The results clearly demonstrate the inherent conflict between minimizing AoI (represented by mission time) and minimizing energy consumption. Scenarios with higher AoI priority ($\lambda$ close to 1) achieve lower mission times but at the cost of increased energy consumption, while energy-prioritized scenarios ($\lambda$ close to 0) consume less energy but require longer mission durations. This quantitative analysis provides decision-makers with concrete metrics to select appropriate parameter settings based on mission-specific priorities and constraints.}
+\label{figure5}
+\end{figure}
+
+The scatter plot in the right panel of Figure \ref{figure5} illustrates the Pareto frontier, showing the trade-off between mission time and energy consumption. Scenarios with higher AoI priority ($\lambda$ close to 1) achieve lower mission times but at the cost of increased energy consumption, while energy-prioritized scenarios ($\lambda$ close to 0) consume less energy but require longer mission durations. This quantitative analysis provides decision-makers with concrete metrics to select appropriate parameter settings based on mission-specific priorities and constraints.
+
+The results show that when prioritizing AoI ($\lambda$ close to 1), the UAV selects more direct routes to minimize mission time. Conversely, when energy efficiency is prioritized ($\lambda$ close to 0), the trajectories may be longer but consume less energy. The balanced scenario ($\lambda=0.5$) provides a compromise between these two objectives.
+
+
+% ========================
+% # III. Reinforcement Learning-Based Trajectory Optimization      #
+% ========================
+
+\section{Reinforcement Learning-Based Trajectory Optimization}
+
+This section presents our original contribution to trajectory optimization through machine learning approaches. While the previous sections build upon the mathematical optimization framework established by Liao et al. \cite{ref3}, this section introduces a fundamentally different approach using Deep Reinforcement Learning (DRL) to enable autonomous, adaptive trajectory planning. Our work develops a complete learning-based framework, including environment modeling, state-action space design, reward function formulation, and algorithm implementation, representing a significant extension beyond the mathematical optimization paradigm.
+
+\subsection{Transition from Mathematical Optimization to Learning-Based Approaches}
+
+This subsection outlines our motivation for exploring learning-based alternatives to mathematical optimization. While the SCA-based approach provides optimal solutions for known sensor locations and static environments, real-world scenarios often involve dynamic conditions, uncertain sensor states, and evolving network topologies. Our contribution addresses these limitations by proposing a reinforcement learning framework that enables the UAV to learn optimal policies through interaction with the environment, adapting to changing conditions without requiring explicit mathematical formulations or offline optimization.
+
+The mathematical optimization framework presented in Section II addresses the trajectory planning problem through rigorous optimization techniques, where sensor node positions are fixed and the optimization focuses on finding optimal visiting cycles that balance AoI and energy consumption. However, this approach has inherent limitations when dealing with dynamic environments, complex obstacle configurations, and scenarios requiring real-time adaptation. The MILP formulation (P1) and continuous optimization (P9) provide excellent solutions for static or slowly-varying conditions, but they may struggle with:
+
+\begin{itemize}
+\item \textbf{Complex obstacle environments:} When obstacles create non-line-of-sight (NLOS) conditions that dynamically affect communication quality
+\item \textbf{Real-time decision making:} Online trajectory adjustments based on current communication link quality
+\item \textbf{Uncertainty handling:} Adapting to varying channel conditions, sensor data generation rates, or unexpected obstacles
+\item \textbf{High-dimensional state spaces:} Environments with multiple sensors, complex terrain, and varying communication constraints
+\end{itemize}
+
+To address these challenges, we transition to a Reinforcement Learning (RL) framework that enables the UAV to learn optimal trajectories through interaction with the environment. This learning-based approach is particularly well-suited for scenarios where the environment exhibits stochastic behavior, requires adaptive decision-making, or involves complex state-action relationships that are difficult to model analytically.
+
+\subsection{Motivation for Reinforcement Learning}
+
+Reinforcement Learning offers several key advantages for UAV trajectory optimization in monitoring systems \cite{ref4}:
+
+\begin{enumerate}
+\item \textbf{Autonomous Learning:} The UAV can learn optimal policies through trial and error without requiring explicit mathematical models of the environment dynamics or communication channel characteristics.
+
+\item \textbf{Adaptability:} RL algorithms can adapt to changing conditions, such as varying communication link quality, dynamic obstacle configurations, or evolving sensor data generation patterns, without requiring re-optimization.
+
+\item \textbf{Handling Complex Environments:} RL naturally handles complex state spaces with multiple sensors, obstacles, and communication constraints, where traditional optimization methods may become computationally intractable.
+
+\item \textbf{Real-time Decision Making:} Once trained, RL policies can make decisions in real-time, enabling the UAV to respond quickly to environmental changes.
+
+\item \textbf{Generalization:} Well-trained RL agents can generalize to similar but unseen scenarios, making them robust to variations in sensor placement, obstacle configurations, or mission parameters.
+\end{enumerate}
+
+The RL framework transforms the trajectory optimization problem into a sequential decision-making task, where the UAV (agent) interacts with the environment by taking actions (movement directions) and receiving rewards (communication quality metrics) to learn an optimal policy that maximizes long-term cumulative reward.
+
+\subsection{Environment Description and Problem Formulation}
+
+This subsection presents our original design of the reinforcement learning environment and problem formulation. We develop a grid-based environment that models sensor distribution, radio propagation, and UAV mobility, creating a realistic simulation framework for training and evaluating learning algorithms. Our contribution includes the design of state and action spaces, communication model integration, and reward function formulation that balances multiple objectives including data collection, energy efficiency, and coverage.
+
+\subsubsection{Grid-Based Environment}
+
+We implement a 2D grid-based environment that extends the work of Bayerlein et al. \cite{ref4}, adapted for sensor node monitoring. Our implementation incorporates specific modifications and extensions to address the unique requirements of multi-sensor data collection scenarios, including obstacle modeling, NLOS communication conditions, and mission completion constraints. Figure \ref{figure_simulation} shows a screenshot of the simulation environment during a UAV flight mission.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/simulation_screenshot.png}
+\caption{Simulation environment screenshot showing the 15×15 grid with obstacles (dark grey), sensor nodes (blue circles), and the UAV (red circle) during a flight mission. The environment visualizes LOS/NLOS conditions through cell shading: clear cells indicate LOS with all sensors, light grey indicates NLOS from one sensor, darker grey indicates NLOS from multiple sensors, and dark cells represent obstacles. The UAV must navigate this environment to maximize communication quality while returning to the landing position (green square with 'X') within 50 steps.}
+\label{figure_simulation}
+\end{figure}
+
+The environment consists of:
+
+\begin{itemize}
+\item \textbf{Grid Layout:} A 15×15 cell grid representing the operational area, where each cell corresponds to a discrete position the UAV can occupy.
+
+\item \textbf{Obstacles:} Dark grey rectangular blocks representing impassable areas that create NLOS conditions. Obstacles are positioned at coordinates (9-10, 8-11), blocking direct line-of-sight communication paths.
+
+\item \textbf{Sensor Nodes (SNs):} Eight stationary sensor nodes positioned at fixed locations:
+\begin{align}
+\text{SN positions: } & \{(4.5, 2.5), (11.5, 6.5), (10, 3), (2, 5), \nonumber \\
+& (7, 1), (13, 4), (5, 8), (12, 10)\}
+\end{align}
+Each SN is represented as a blue circle on the grid.
+
+\item \textbf{Start and Landing Position:} The UAV starts and must return to the left-bottom cell (col=0, row=14), marked with a green square and 'X' symbol.
+
+\item \textbf{Flight Duration:} The UAV has a fixed flight time of 50 steps to complete its mission, including data collection and return to the landing position.
+\end{itemize}
+
+\subsubsection{State Space}
+
+The state $s_t$ at time step $t$ is defined as a tuple:
+\begin{equation}
+s_t = (x_t, y_t, t)
+\end{equation}
+where:
+\begin{itemize}
+\item $x_t \in \{0, 1, \ldots, 14\}$ is the column position of the UAV
+\item $y_t \in \{0, 1, \ldots, 14\}$ is the row position of the UAV
+\item $t \in \{0, 1, \ldots, 50\}$ is the current time step
+\end{itemize}
+
+This state representation captures the UAV's spatial position and temporal context, enabling the agent to make time-aware decisions.
+
+\subsubsection{Action Space}
+
+The action space consists of four discrete movement actions:
+\begin{align}
+\mathcal{A} = \{\text{UP}, \text{DOWN}, \text{LEFT}, \text{RIGHT}\}
+\end{align}
+corresponding to moving one cell in the respective direction. Actions are constrained such that:
+\begin{itemize}
+\item The UAV cannot move outside the grid boundaries
+\item The UAV cannot enter obstacle cells
+\item Invalid actions are automatically filtered by the environment
+\end{itemize}
+
+\subsubsection{Communication Model and Reward Function}
+
+The communication model follows a free-space path loss model with NLOS attenuation. For each sensor node $i$, the achievable communication rate when the UAV is at position $(x, y)$ is:
+
+\begin{equation}
+R_i(x, y) = B \cdot \log_2\left(1 + \frac{P_t \rho_0 \beta}{\sigma^2 (H^2 + d_i^2(x, y))}\right)
+\end{equation}
+where:
+\begin{itemize}
+\item $B$ is the bandwidth (2.4 GHz)
+\item $P_t$ is the transmission power (15 dBm)
+\item $\rho_0$ is the reference channel power gain at 1 m
+\item $\sigma^2$ is the noise power (-174 dBm per Hz)
+\item $H$ is the UAV altitude (40 m)
+\item $d_i(x, y)$ is the distance from UAV position $(x, y)$ to sensor $i$
+\item $\beta$ is the shadowing attenuation: $\beta = 1$ for LOS, $\beta = 0.01$ for NLOS
+\end{itemize}
+
+The reward function is designed to encourage the UAV to:
+\begin{enumerate}
+\item Maximize communication quality with all sensor nodes
+\item Return to the landing position at the end of the flight
+\item Avoid premature returns or mission failures
+\end{enumerate}
+
+The immediate reward at each step is:
+\begin{equation}
+r_t = \min_{i \in \mathcal{K}} R_i(x_t, y_t) + \text{penalty}(x_t, y_t, t)
+\end{equation}
+where $\min_{i \in \mathcal{K}} R_i(x_t, y_t)$ encourages the UAV to position itself where it can serve all sensors simultaneously (optimal region around the midpoint between sensors), and $\text{penalty}(x_t, y_t, t)$ applies penalties for:
+\begin{itemize}
+\item Returning too early: $\text{penalty} = -r_t \cdot (50 - t)$
+\item Failing to return on time: $\text{penalty} = -r_t \cdot 10$
+\end{itemize}
+
+This reward structure guides the UAV to discover an optimal region to serve all sensor nodes, reach this region efficiently, avoid shadowed areas, and return to the landing position at the appropriate time.
+
+\subsection{Reinforcement Learning Algorithms}
+
+We implement and compare two tabular reinforcement learning algorithms: Q-Learning and SARSA. Both algorithms maintain a Q-table $Q(s, a)$ that estimates the expected cumulative reward of taking action $a$ in state $s$.
+
+\subsubsection{1) Q-Learning Algorithm}
+
+Q-Learning is an off-policy temporal difference (TD) learning algorithm that learns the optimal action-value function $Q^*(s, a)$ \cite{ref5}. The algorithm updates the Q-values using the Bellman optimality equation:
+
+\begin{equation}
+Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[r_{t+1} + \gamma \max_{a'} Q(s_{t+1}, a') - Q(s_t, a_t)\right]
+\end{equation}
+where:
+\begin{itemize}
+\item $\alpha = 0.3$ is the learning rate
+\item $\gamma = 0.99$ is the discount factor
+\item $r_{t+1}$ is the immediate reward received after taking action $a_t$
+\item $\max_{a'} Q(s_{t+1}, a')$ is the maximum Q-value over all possible actions in the next state
+\end{itemize}
+
+The action selection follows an $\epsilon$-greedy policy:
+\begin{equation}
+a_t = \begin{cases}
+\text{random action} & \text{with probability } \epsilon \\
+\arg\max_{a} Q(s_t, a) & \text{with probability } 1-\epsilon
+\end{cases}
+\end{equation}
+
+The exploration rate $\epsilon$ decays exponentially from 0.9 to 0.05 during training:
+\begin{equation}
+\epsilon_t = \max(0.05, 0.9 \cdot (1 - 10^{-8})^t)
+\end{equation}
+
+Q-Learning is off-policy because it learns the optimal policy (greedy policy) while following a different behavior policy ($\epsilon$-greedy), making it more sample-efficient and suitable for environments where exploration can be costly.
+
+\begin{algorithm}[ht!]
+\caption{Q-Learning Algorithm}
+\label{alg:qlearning}
+\begin{algorithmic}[1]
+\State Initialize Q-table $Q(s, a) = 0$ for all states $s$ and actions $a$
+\State Initialize learning rate $\alpha = 0.3$, discount factor $\gamma = 0.99$
+\State Initialize exploration rate $\epsilon = 0.9$, decay factor $\beta = 1 - 10^{-8}$, $\epsilon_{\min} = 0.05$
+\For{each episode}
+    \State Initialize state $s_0$ (UAV starting position)
+    \For{each time step $t$ in episode}
+        \State Choose action $a_t$ using $\epsilon$-greedy policy:
+        \If{random() $< \epsilon$}
+            \State $a_t \leftarrow$ random action from valid actions
+        \Else
+            \State $a_t \leftarrow \arg\max_{a} Q(s_t, a)$ (break ties randomly)
+        \EndIf
+        \State Execute action $a_t$, observe reward $r_{t+1}$ and next state $s_{t+1}$
+        \State Update Q-value:
+        \State \quad $Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[r_{t+1} + \gamma \max_{a'} Q(s_{t+1}, a') - Q(s_t, a_t)\right]$
+        \State Update state: $s_t \leftarrow s_{t+1}$
+        \State Decay exploration: $\epsilon \leftarrow \max(\epsilon_{\min}, \epsilon \cdot \beta)$
+    \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{2) SARSA Algorithm}
+
+SARSA (State-Action-Reward-State-Action) is an on-policy TD learning algorithm that learns the action-value function $Q^\pi(s, a)$ for the policy $\pi$ being followed \cite{ref5}. The update rule is:
+
+\begin{equation}
+Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[r_{t+1} + \gamma Q(s_{t+1}, a_{t+1}) - Q(s_t, a_t)\right]
+\end{equation}
+where $a_{t+1}$ is the action actually taken in state $s_{t+1}$ according to the current policy.
+
+The key difference from Q-Learning is that SARSA uses $Q(s_{t+1}, a_{t+1})$ instead of $\max_{a'} Q(s_{t+1}, a')$, making it on-policy. This means SARSA learns the value of the policy it is actually following, which can be more conservative and safer in environments where exploration might lead to dangerous states.
+
+For our implementation:
+\begin{itemize}
+\item Learning rate: $\alpha = 0.6$ (higher than Q-Learning to compensate for on-policy learning)
+\item Discount factor: $\gamma = 0.99$ (same as Q-Learning for fair comparison)
+\item Exploration: Same $\epsilon$-greedy policy with exponential decay
+\end{itemize}
+
+\begin{algorithm}[ht!]
+\caption{SARSA Algorithm}
+\label{alg:sarsa}
+\begin{algorithmic}[1]
+\State Initialize Q-table $Q(s, a) = 0$ for all states $s$ and actions $a$
+\State Initialize learning rate $\alpha = 0.6$, discount factor $\gamma = 0.99$
+\State Initialize exploration rate $\epsilon = 0.9$, decay factor $\beta = 1 - 10^{-8}$, $\epsilon_{\min} = 0.05$
+\For{each episode}
+    \State Initialize state $s_0$ (UAV starting position)
+    \State Choose initial action $a_0$ using $\epsilon$-greedy policy
+    \For{each time step $t$ in episode}
+        \State Execute action $a_t$, observe reward $r_{t+1}$ and next state $s_{t+1}$
+        \If{episode not done}
+            \State Choose next action $a_{t+1}$ using $\epsilon$-greedy policy:
+            \If{random() $< \epsilon$}
+                \State $a_{t+1} \leftarrow$ random action from valid actions
+            \Else
+                \State $a_{t+1} \leftarrow \arg\max_{a} Q(s_{t+1}, a)$ (break ties randomly)
+            \EndIf
+            \State Update Q-value:
+            \State \quad $Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[r_{t+1} + \gamma Q(s_{t+1}, a_{t+1}) - Q(s_t, a_t)\right]$
+        \Else
+            \State Episode terminated: $Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[r_{t+1} - Q(s_t, a_t)\right]$
+        \EndIf
+        \State Update state and action: $s_t \leftarrow s_{t+1}$, $a_t \leftarrow a_{t+1}$
+        \State Decay exploration: $\epsilon \leftarrow \max(\epsilon_{\min}, \epsilon \cdot \beta)$
+    \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{3) Algorithm Comparison}
+
+The choice between Q-Learning and SARSA depends on the problem characteristics:
+
+\begin{itemize}
+\item \textbf{Q-Learning:} Better suited for environments where the optimal policy can be learned independently of the exploration strategy. More sample-efficient and converges to the optimal policy even with exploratory actions.
+
+\item \textbf{SARSA:} More conservative and safer for environments where suboptimal actions during exploration could lead to poor outcomes. Learns the value of the actual policy being followed, which may be more robust in stochastic environments.
+\end{itemize}
+
+\subsection{Communication Rate and Reward Function Design: Rationale and Significance}
+
+The design of the communication rate model and reward function is fundamental to the success of the reinforcement learning framework. This subsection explains the design choices underlying these components, their physical and algorithmic significance, and their utility in guiding the learning process.
+
+\subsubsection{Communication Rate Model: Design Choices}
+
+The communication rate $R_i(x, y)$ in equation (877) is formulated using Shannon's channel capacity theorem, adapted for the RL environment with NLOS attenuation. The design choices are motivated by several factors:
+
+\begin{enumerate}
+\item \textbf{Shannon Capacity Foundation:} The use of $B \cdot \log_2(1 + \text{SNR})$ provides a theoretically grounded upper bound on achievable data rates, ensuring that the RL agent learns policies that respect physical communication limitations. This choice aligns the RL framework with the mathematical optimization approach (P9), enabling fair comparison between methods.
+
+\item \textbf{NLOS Attenuation Factor $\beta$:} The introduction of $\beta = 1$ for LOS and $\beta = 0.01$ for NLOS conditions is crucial for realistic modeling:
+\begin{itemize}
+\item \textbf{Physical Realism:} Obstacles create shadowing effects that significantly reduce signal strength. The 100:1 attenuation ratio (0.01) reflects typical shadowing losses in urban/suburban environments, where obstacles can cause 20-40 dB of additional path loss.
+\item \textbf{Learning Guidance:} The dramatic rate reduction in NLOS regions ($\beta = 0.01$) creates a strong signal for the RL agent to avoid obstacle-shadowed areas, naturally encouraging obstacle avoidance behavior without explicit penalty terms.
+\item \textbf{Problem Complexity:} The discontinuous rate function (LOS vs. NLOS) creates a non-smooth reward landscape, making the problem more challenging and requiring the agent to learn spatial awareness of obstacle positions.
+\end{itemize}
+
+\item \textbf{Distance-Dependent SNR:} The denominator $H^2 + d_i^2(x, y)$ follows the free-space path loss model, where:
+\begin{itemize}
+\item $H^2$ (altitude squared) represents the fixed vertical separation, ensuring that even at zero horizontal distance, the rate is bounded by the altitude constraint.
+\item $d_i^2(x, y)$ captures the horizontal distance dependency, creating a smooth gradient that guides the agent toward optimal positioning relative to each sensor.
+\item The squared distance term reflects the physical reality of signal propagation, where power decreases with the square of distance in free space.
+\end{itemize}
+
+\item \textbf{Multi-Sensor Rate Aggregation:} The use of $\min_{i \in \mathcal{K}} R_i(x_t, y_t)$ in the reward function (equation 899) is a critical design choice:
+\begin{itemize}
+\item \textbf{Bottleneck Principle:} Taking the minimum rate ensures that the agent optimizes for the worst-case communication link, guaranteeing that all sensors can be served simultaneously. This prevents the agent from optimizing for one sensor while neglecting others.
+\item \textbf{Fairness:} This approach ensures balanced service quality across all sensor nodes, which is essential for practical deployment scenarios where all sensors have equal importance.
+\item \textbf{Optimal Positioning:} The minimum operator naturally guides the agent to discover regions where all sensors have similar (and high) communication rates, typically near the geometric center or optimal communication zone of the sensor network.
+\end{itemize}
+\end{enumerate}
+
+\subsubsection{Reward Function Design: Motivation and Utility}
+
+The reward function $r_t = \min_{i \in \mathcal{K}} R_i(x_t, y_t) + \text{penalty}(x_t, y_t, t)$ is carefully designed to encode multiple objectives into a single scalar signal:
+
+\begin{enumerate}
+\item \textbf{Primary Objective: Communication Quality Maximization}
+\begin{itemize}
+\item The term $\min_{i \in \mathcal{K}} R_i(x_t, y_t)$ directly rewards high communication rates, creating a dense reward signal that provides immediate feedback for every action.
+\item Unlike sparse rewards (e.g., only rewarding mission completion), this dense reward structure accelerates learning by providing guidance at every time step.
+\item The reward magnitude is proportional to communication quality, creating a natural gradient that guides exploration toward high-rate regions.
+\end{itemize}
+
+\item \textbf{Temporal Constraint: Mission Completion Timing}
+\begin{itemize}
+\item \textbf{Early Return Penalty:} The penalty $-r_t \cdot (50 - t)$ for returning too early discourages premature mission termination. The linear scaling with remaining time $(50 - t)$ ensures that:
+\begin{itemize}
+\item Early returns (e.g., at $t = 10$) receive large penalties proportional to the wasted time (40 steps).
+\item Returns near the deadline (e.g., at $t = 48$) receive small penalties, allowing flexibility in exact timing.
+\item The penalty scales with the current reward $r_t$, ensuring that penalties are meaningful relative to the communication quality achieved.
+\end{itemize}
+
+\item \textbf{Late Return Penalty:} The penalty $-r_t \cdot 10$ for failing to return on time is a fixed large penalty that:
+\begin{itemize}
+\item Strongly discourages mission failure, which is critical for practical deployment.
+\item Provides a clear negative signal that overrides communication rewards, prioritizing mission completion.
+\item The fixed magnitude (10x the current reward) ensures that even high communication rewards cannot compensate for mission failure.
+\end{itemize}
+\end{itemize}
+
+\item \textbf{Multi-Objective Balance}
+\begin{itemize}
+\item The reward function naturally balances three competing objectives:
+\begin{enumerate}
+\item Maximize communication quality (primary term)
+\item Complete mission on time (penalty structure)
+\item Avoid premature returns (temporal penalty)
+\end{enumerate}
+\item The relative weighting between these objectives emerges from the reward magnitudes, eliminating the need for explicit hyperparameter tuning of objective weights.
+\end{itemize}
+\end{enumerate}
+
+\subsubsection{Utility in the Learning Process}
+
+The rate and reward design choices directly impact the learning dynamics and solution quality:
+
+\begin{enumerate}
+\item \textbf{Exploration Guidance:} The smooth rate gradient (except at obstacle boundaries) provides natural exploration guidance. The agent can follow the rate gradient to discover high-quality communication regions, reducing the need for random exploration.
+
+\item \textbf{Obstacle Avoidance:} The NLOS attenuation factor creates a natural obstacle avoidance mechanism. The dramatic rate drop in shadowed regions ($\beta = 0.01$) makes these areas inherently unattractive, encouraging the agent to learn obstacle avoidance without explicit negative rewards for obstacle collisions.
+
+\item \textbf{Convergence Properties:} The dense reward structure (reward at every step) ensures that:
+\begin{itemize}
+\item Learning signals are frequent, accelerating convergence compared to sparse reward structures.
+\item The agent receives immediate feedback for every action, enabling faster policy improvement.
+\item The gradient information helps guide exploration toward promising regions early in training.
+\end{itemize}
+
+\item \textbf{Policy Quality:} The minimum-rate aggregation ensures that learned policies serve all sensors effectively, not just a subset. This design choice guarantees that the RL solution maintains fairness and balanced service quality, which is essential for practical deployment.
+
+\item \textbf{Alignment with Optimization Framework:} The rate model aligns with the mathematical optimization approach (P9), enabling:
+\begin{itemize}
+\item Fair comparison between RL and optimization methods.
+\item Transfer of insights between approaches.
+\item Validation of RL solutions against optimization benchmarks.
+\end{itemize}
+\end{enumerate}
+
+\subsubsection{Parameter Selection Rationale}
+
+The specific parameter values in the rate and reward models are chosen based on:
+
+\begin{itemize}
+\item \textbf{Physical Realism:} Parameters ($B = 2.4$ GHz, $P_t = 15$ dBm, $H = 40$ m) reflect typical UAV communication scenarios, ensuring that learned policies are practically applicable.
+
+\item \textbf{Learning Dynamics:} The reward magnitudes are scaled to provide meaningful learning signals:
+\begin{itemize}
+\item Communication rates (in bits/s) are typically in the range of $10^6$ to $10^7$, providing rewards that are large enough to guide learning but not so large as to dominate temporal penalties.
+\item Penalty magnitudes ($50 - t$ and $10$) are chosen relative to typical reward values to ensure proper balance between objectives.
+\end{itemize}
+
+\item \textbf{Problem Difficulty:} The parameter choices create a problem that is:
+\begin{itemize}
+\item Challenging enough to require learning (not solvable by simple heuristics).
+\item Not so difficult that learning becomes infeasible (rewards provide sufficient guidance).
+\item Representative of real-world scenarios (parameters match practical deployments).
+\end{itemize}
+\end{itemize}
+
+In summary, the communication rate and reward function design choices—rooted in information theory (Shannon capacity), physical propagation models (path loss with NLOS attenuation), and reinforcement learning principles (dense rewards, multi-objective encoding)—create a mathematically rigorous and practically relevant framework for learning optimal UAV trajectories in wireless sensor networks.
+
+\subsection{Experimental Results and Performance Analysis}
+
+\subsubsection{Training Configuration}
+
+The algorithms were trained over multiple episodes, with each episode consisting of a 50-step flight mission. Training parameters:
+\begin{itemize}
+\item Maximum episodes: Variable (training continues until convergence)
+\item Exploration decay: Exponential decay from $\epsilon = 0.9$ to $\epsilon = 0.05$
+\item Q-table initialization: Zero-initialized, grows dynamically as new states are encountered
+\item Model persistence: Q-tables are saved periodically to enable training continuation
+\end{itemize}
+
+\subsubsection{Learning Curves and Convergence Analysis}
+
+Figure \ref{figure_kpi1} presents the learning curves for Q-Learning, SARSA, and Random Action (baseline) algorithms. The plot shows the reward achieved after each episode, smoothed using a moving average to highlight the learning trend.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/KPI1.png}
+\caption{Learning curves (KPI 1): Reward after episodes for Q-Learning, SARSA, and Random Action algorithms. The plot demonstrates the convergence behavior of each algorithm, with Q-Learning and SARSA showing significant improvement over the random baseline. Both RL algorithms exhibit learning, with Q-Learning achieving slightly higher final performance. The moving average smoothing helps visualize the overall learning trend despite episode-to-episode variance. The learning curves show clear separation between the RL algorithms and the random baseline, with Q-Learning demonstrating faster convergence and higher asymptotic performance compared to SARSA.}
+\label{figure_kpi1}
+\end{figure}
+
+The results demonstrate that:
+\begin{itemize}
+\item \textbf{Random Action:} Maintains a low, constant reward level throughout training, serving as a baseline for comparison. The reward remains stable at a low value, indicating no learning occurs.
+\item \textbf{Q-Learning:} Shows steady improvement from initial low rewards, converging to significantly higher reward values. The algorithm successfully learns to navigate the environment and optimize communication quality, with the learning curve showing a clear upward trend that stabilizes at a high performance level.
+\item \textbf{SARSA:} Also demonstrates learning with improvement over time, though with slightly different convergence characteristics due to its on-policy nature. The learning curve shows improvement but may exhibit more variance compared to Q-Learning.
+\end{itemize}
+
+\subsubsection{Average Performance Metrics}
+
+Figure \ref{figure_kpi2} compares the average flight time across algorithms. The target flight time is 50 steps (the maximum allowed). Both Q-Learning and SARSA achieve flight times close to the target, indicating successful mission completion.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/KPI2.png}
+\caption{Average flying time (KPI 2): Comparison of average flight duration across algorithms. The red dashed line indicates the target flight time of 50 steps. Both Q-Learning and SARSA achieve flight times close to the target (approximately 50 steps), demonstrating successful mission completion and efficient use of the available flight time. Random Action shows higher variance and may deviate significantly from the target, as expected from a non-learning baseline that does not optimize for mission completion.}
+\label{figure_kpi2}
+\end{figure}
+
+Figure \ref{figure_kpi3} presents the average reward achieved by each algorithm. Q-Learning achieves the highest average reward, followed by SARSA, both significantly outperforming the Random Action baseline.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/KPI3.png}
+\caption{Average reward (KPI 3): Comparison of average cumulative reward per episode. Q-Learning achieves the highest average reward, indicating superior performance in maximizing communication quality while completing missions successfully. SARSA also demonstrates strong performance with a lower but still significant average reward compared to the baseline. Random Action serves as a baseline reference with the lowest average reward, highlighting the effectiveness of the learning algorithms. The clear performance gap between RL algorithms and random action demonstrates the value of learned policies.}
+\label{figure_kpi3}
+\end{figure}
+
+\subsubsection{Reward Distribution Analysis}
+
+Figure \ref{figure_kpi4} illustrates the reward distribution by showing minimum, average, and maximum rewards for each algorithm. This visualization highlights:
+\begin{itemize}
+\item \textbf{Performance consistency:} The range between min and max rewards indicates algorithm stability and reliability
+\item \textbf{Peak performance:} Maximum rewards show the best-case performance each algorithm can achieve
+\item \textbf{Average performance:} The average reward provides a practical performance metric for typical mission scenarios
+\end{itemize}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/KPI4.png}
+\caption{Min-Max reward range (KPI 4): Distribution of rewards showing minimum, average, and maximum values for each algorithm. This visualization highlights the performance consistency and peak capabilities of each algorithm. Q-Learning shows both higher average performance and better peak performance compared to SARSA and Random Action. The reward distribution demonstrates that Q-Learning not only achieves higher average rewards but also maintains better minimum performance, indicating more reliable and consistent behavior. SARSA shows intermediate performance with a narrower range, while Random Action exhibits the lowest and most variable performance.}
+\label{figure_kpi4}
+\end{figure}
+
+\subsubsection{Success Rate Analysis}
+
+Figure \ref{figure_kpi5} presents the success rate, defined as the percentage of episodes where the UAV successfully returned to the landing position at the end of the 50-step flight. This metric is critical for mission reliability.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/KPI5.png}
+\caption{Success rate (KPI 5): Percentage of episodes where the UAV successfully returned to the landing position on time. High success rates indicate reliable mission completion. Both Q-Learning and SARSA achieve high success rates (significantly above the random baseline), demonstrating that the learned policies effectively balance exploration, data collection, and timely return to the landing position. The success rate metric is crucial for practical deployment, as it measures the reliability of mission completion.}
+\label{figure_kpi5}
+\end{figure}
+
+The success rate analysis reveals that both RL algorithms learn to return to the landing position reliably, with Q-Learning achieving a higher success rate than SARSA. The random baseline shows the lowest success rate, confirming that learning is essential for reliable mission completion. The high success rates of the RL algorithms demonstrate their ability to learn effective policies that ensure the UAV completes missions within the time constraint.
+
+\subsubsection{Trajectory Visualization and Comparison}
+
+Figure \ref{figure_trajectories} visualizes the best-performing trajectories from Q-Learning and SARSA on the same 15×15 grid. The visualization includes:
+\begin{itemize}
+\item \textbf{Grid layout:} 15×15 cell grid with grid lines
+\item \textbf{Obstacles:} Dark grey rectangular blocks at positions (9-10, 8-11)
+\item \textbf{Sensor nodes:} Blue circles indicating the eight sensor node positions
+\item \textbf{Start/End position:} Green square with 'X' marking the landing position
+\item \textbf{Algorithm trajectories:} 
+  \begin{itemize}
+  \item SARSA: Blue line with square markers
+  \item Q-Learning: Green line with triangle markers
+  \end{itemize}
+\end{itemize}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=3.45in]{images/Trajectories_Comparison.png}
+\caption{Best trajectories comparison: Visualization of the best-performing trajectories from Q-Learning and SARSA algorithms on the 15×15 grid. The plot shows how each algorithm navigates around obstacles, serves sensor nodes, and returns to the landing position. Both algorithms discover efficient paths that avoid shadowed areas (NLOS regions created by obstacles) and position the UAV in optimal regions to serve multiple sensors simultaneously. The trajectories demonstrate learned behaviors such as efficient obstacle avoidance, strategic positioning for communication quality maximization, and timely return to the landing position. The comparison reveals that while both algorithms learn effective strategies, their trajectories may differ in specific path choices, reflecting their different learning characteristics (off-policy vs. on-policy).}
+\label{figure_trajectories}
+\end{figure}
+
+Key observations from the trajectory visualization:
+\begin{enumerate}
+\item \textbf{Obstacle avoidance:} Both algorithms successfully navigate around obstacles, avoiding NLOS regions created by the rectangular blocks. The trajectories show smooth navigation that maintains communication quality while avoiding shadowed areas.
+\item \textbf{Optimal positioning:} The trajectories show that both algorithms learn to position the UAV in regions that provide good communication quality with multiple sensors simultaneously. The paths tend to pass through or near optimal communication zones.
+\item \textbf{Efficient paths:} The learned trajectories are more efficient than random exploration, demonstrating that the algorithms have learned meaningful navigation strategies. The paths show purposeful movement toward sensor nodes and the landing position.
+\item \textbf{Return behavior:} Both algorithms successfully return to the landing position, though the exact timing and path may differ. The trajectories show that the learned policies incorporate the constraint of returning to the landing position within the 50-step limit.
+\item \textbf{Algorithm differences:} While both algorithms learn effective trajectories, subtle differences in path choices may reflect their different learning characteristics, with Q-Learning potentially showing more direct paths due to its off-policy nature.
+\end{enumerate}
+
+\subsection{Comparative Analysis and Discussion}
+
+\subsubsection{Algorithm Performance Summary}
+
+Table \ref{tab:rl_comparison} summarizes the key performance metrics for the three algorithms based on the experimental results shown in Figures \ref{figure_kpi1} through \ref{figure_kpi5}.
+
+\begin{table}[ht!]
+\centering
+\footnotesize
+\caption{Performance Comparison of RL Algorithms}
+\label{tab:rl_comparison}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{|p{1.8cm}|p{1.6cm}|p{1.6cm}|p{1.6cm}|}
+\hline
+\textbf{Metric} & \textbf{Random} & \textbf{SARSA} & \textbf{Q-Learning} \\
+\hline
+Average Reward & Lowest & Medium & Highest \\
+Flight Time & Variable & $\approx$ 50 & $\approx$ 50 \\
+Success Rate & Low & High & Highest \\
+Learning & None & On-policy & Off-policy \\
+Convergence & N/A & Moderate & Fast \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+\subsubsection{Key Findings}
+
+The experimental results demonstrate several important findings:
+
+\begin{enumerate}
+\item \textbf{Effectiveness of RL:} Both Q-Learning and SARSA significantly outperform the random baseline, demonstrating that RL is an effective approach for UAV trajectory optimization in complex environments.
+
+\item \textbf{Q-Learning Advantages:} Q-Learning achieves slightly better performance in terms of average reward and success rate, likely due to its off-policy nature allowing more efficient exploration and faster convergence to the optimal policy.
+
+\item \textbf{SARSA Characteristics:} SARSA's on-policy learning makes it more conservative, which can be advantageous in safety-critical applications where exploration might lead to undesirable outcomes.
+
+\item \textbf{Learned Behaviors:} Both algorithms learn to:
+  \begin{itemize}
+  \item Navigate efficiently around obstacles
+  \item Position the UAV in optimal communication regions
+  \item Balance exploration and exploitation
+  \item Return to the landing position reliably
+  \end{itemize}
+
+\item \textbf{Environment Complexity:} The algorithms successfully handle the complexity of the environment, including multiple sensors, obstacles creating NLOS conditions, and temporal constraints (50-step flight duration).
+\end{enumerate}
+
+\subsubsection{Hyperparameter Sensitivity and Algorithm Stability}
+
+The choice of hyperparameters plays a critical role in determining algorithm performance and stability. Our experimental analysis reveals important differences in how Q-Learning and SARSA respond to hyperparameter variations, particularly when operating under aggressive learning conditions.
+
+\textbf{High Learning Rate Analysis:} With a learning rate set to $\alpha = 1$ and a discount factor $\gamma = 0.99$, a clear divergence in performance between SARSA and Q-Learning was observed. Under these hyperparameter settings, SARSA exhibited a consistent improvement in cumulative reward, indicating stable policy learning and effective long-term optimization. The on-policy nature of SARSA provides inherent stability, as the algorithm learns the value of the policy it actually follows, incorporating exploration behavior directly into its updates. This creates an implicit regularization effect that prevents value overestimation and yields more robust learning even under aggressive hyperparameter configurations.
+
+In contrast, Q-Learning experienced a severe degradation in performance under the same conditions, with the success rate dropping to approximately 0.2\%. This behavior can be attributed to the off-policy nature of Q-Learning, where the maximization operator $\max_{a'} Q(s_{t+1}, a')$ amplifies value overestimation when combined with a high learning rate ($\alpha = 1$) and a near-unity discount factor ($\gamma = 0.99$). The combination of these factors leads to several problematic dynamics:
+
+\begin{itemize}
+\item \textbf{Value Overestimation:} The maximization operator in Q-Learning selects the maximum Q-value over all actions, which tends to overestimate the true value function, especially when combined with function approximation or tabular methods with high learning rates. This overestimation is further amplified by the high learning rate, which allows Q-values to update too aggressively.
+
+\item \textbf{Unstable Q-Value Updates:} With $\alpha = 1$, Q-values are completely replaced by the target value at each update, eliminating any smoothing effect from previous estimates. Combined with the maximization operator, this creates a positive feedback loop where overestimated values propagate through the Q-table, leading to unstable learning dynamics.
+
+\item \textbf{Policy Degradation:} The overestimated Q-values cause the learned policy to become overly optimistic and aggressive. The agent may select actions based on inflated value estimates that do not reflect the true expected returns, leading to policies that fail to generalize during execution and result in poor success rates.
+
+\item \textbf{Long-Horizon Effects:} The near-unity discount factor ($\gamma = 0.99$) means that rewards from distant future states have significant influence on current Q-value estimates. When combined with value overestimation, errors in long-term value estimates compound over the 50-step horizon, further destabilizing the learning process.
+\end{itemize}
+
+Conversely, SARSA's on-policy learning mechanism provides natural protection against these instabilities:
+
+\begin{itemize}
+\item \textbf{Exploration Integration:} SARSA uses $Q(s_{t+1}, a_{t+1})$ where $a_{t+1}$ is the action actually taken according to the current $\epsilon$-greedy policy. This means that exploratory actions (taken with probability $\epsilon$) are directly incorporated into the value estimates, preventing the algorithm from overestimating the value of actions that are rarely taken.
+
+\item \textbf{Conservative Updates:} By learning the value of the policy being followed rather than the optimal policy, SARSA naturally incorporates the exploration-exploitation trade-off into its value estimates. This creates a form of implicit regularization that prevents value overestimation and promotes stable learning.
+
+\item \textbf{Robustness to Hyperparameters:} The on-policy nature makes SARSA more robust to aggressive hyperparameter settings, as the algorithm's learning dynamics are inherently more conservative and less prone to positive feedback loops that can destabilize off-policy methods.
+\end{itemize}
+
+These results highlight a fundamental trade-off between optimistic value propagation in Q-Learning and the conservative, stability-oriented learning dynamics of SARSA when operating in long-horizon decision-making tasks. The choice between algorithms should consider not only the final performance under optimal hyperparameters but also the robustness to hyperparameter variations and the stability requirements of the application domain.
+
+For practical deployment scenarios where hyperparameter tuning may be limited or where stability is critical, SARSA's robustness to aggressive learning settings makes it a more reliable choice. However, when hyperparameters can be carefully tuned (e.g., $\alpha = 0.3$ for Q-Learning, $\alpha = 0.6$ for SARSA as used in our main experiments), Q-Learning's off-policy nature can provide superior sample efficiency and faster convergence to near-optimal policies.
+
+\subsubsection{Comparison with Mathematical Optimization Approach}
+
+This subsection presents our comparative analysis between the reinforcement learning framework (Section III) and the mathematical optimization approach (Section II). Our contribution includes identifying the complementary strengths of each method: mathematical optimization provides optimal solutions for static, well-defined problems with known sensor locations, while reinforcement learning enables adaptive, real-time decision-making in dynamic environments. We analyze the trade-offs between solution optimality, computational requirements, adaptability, and practical applicability, providing guidance for selecting the appropriate approach based on mission requirements and environmental conditions.
+
+The RL-based approach complements the mathematical optimization framework (P1/P9) in several ways:
+
+\begin{itemize}
+\item \textbf{Static vs. Dynamic:} P1/P9 assumes fixed sensor positions and known environment, while RL can adapt to dynamic conditions and learn from experience.
+
+\item \textbf{Computational Complexity:} P1/P9 requires solving optimization problems (MILP, SCA), while RL requires training time but then provides fast real-time decisions.
+
+\item \textbf{Model Requirements:} P1/P9 requires explicit mathematical models of communication and energy, while RL learns implicitly from interactions.
+
+\item \textbf{Optimality:} P1/P9 provides provably optimal solutions for the modeled problem, while RL provides learned policies that may approximate optimality.
+
+\item \textbf{Applicability:} P1/P9 is best for offline planning with known parameters, while RL excels in online adaptation and uncertain environments.
+\end{itemize}
+
+\subsection{Conclusion and Future Directions}
+
+In this paper, we proposed a comprehensive framework for UAV trajectory optimization in wireless sensor network monitoring systems, combining mathematical optimization and reinforcement learning approaches. In particular, we first formulated the problem as a mixed-integer linear programming (MILP) problem (P1) for initial path planning and a continuous trajectory optimization problem (P9) solved using successive convex approximation (SCA) to minimize a weighted combination of Age of Information (AoI) and energy consumption. We then extended the framework to reinforcement learning-based algorithms, implementing Q-Learning and SARSA, which can design efficient flight trajectories for a UAV to collect data from sensor nodes in practical 2D grid environments with obstacles and imperfect communication conditions.
+
+By taking the UAV's position, sensor node service status, communication quality, and obstacle information as state inputs, both RL algorithms can continuously and adaptively learn how to adjust the UAV's movement strategy for maximizing communication quality and minimizing flight time under constraints in flight movement, obstacle avoidance, and communication range. The reward function incorporates multiple factors including successful data collection, communication quality, and mission completion, facilitating the algorithm design and learning process.
+
+Numerical results show significant performance gains of both Q-Learning and SARSA algorithms over random action baselines, with Q-Learning achieving slightly higher final performance due to its off-policy nature. The comparison with mathematical optimization methods (P1/P9) reveals complementary strengths: optimization-based approaches excel in offline planning with known parameters, while RL methods demonstrate superior adaptability in dynamic and uncertain environments. The experimental results demonstrate that both algorithms successfully learn effective policies for navigating obstacle-rich environments while maintaining communication quality with multiple sensor nodes.
+
+In future study, we will consider the extension to 3D trajectory design for multi-antenna UAV and multi-UAV scenarios, where beamforming techniques and air-to-ground channel estimation should be considered. Additionally, we plan to investigate Deep Q-Networks (DQN) for handling larger state spaces, multi-UAV coordination using multi-agent RL, and real-world validation through field experiments.
+
+% ========================
+% # References            #
+% ========================
+
+\begin{thebibliography}{99}
+
+\bibitem{ref1}
+N. Minh T., N. Cuong V., D. Hai T., H. Hoang T., T. Thang A., N. An D., A. Guido, and V. Fabio, ``Uav-assisted data collection in wireless sensor networks: A comprehensive survey,'' \textit{Electronics}, 2021.
+
+\bibitem{ref2}
+R. Anton V., R. Valery A., S. Myroslav K., L. Olexandr I., and Z. Olexandr V., ``Synthesis of data collection methods by telecommunication air platforms in wireless sensor networks,'' \textit{Igor Sikorsky Kyiv Polytechnic Institute}, 2020.
+
+\bibitem{ref3}
+Y. Liao and V. Friderikos, ``Energy and age pareto optimal trajectories in uav-assisted wireless data collection,'' \textit{IEEE Transactions on Vehicular Technology}, vol. 71, no. 8, Aug. 2022.
+
+\bibitem{ref12}
+Y. Zeng, J. Xu, and R. Zhang, ``Energy minimization for wireless communication with rotary-wing UAV,'' \textit{IEEE Transactions on Wireless Communications}, vol. 18, no. 4, pp. 2329--2345, Apr. 2019.
+
+\bibitem{ref4}
+H. Bayerlein, P. De Kerret, and D. Gesbert, ``Trajectory Optimization for Autonomous Flying Base Station via Reinforcement Learning,'' in \textit{Proc. IEEE 19th International Workshop on Signal Processing Advances in Wireless Communications (SPAWC)}, 2018, pp. 1--5.
+
+\bibitem{ref5}
+R. S. Sutton and A. G. Barto, \textit{Reinforcement Learning: An Introduction}, 2nd ed. Cambridge, MA, USA: MIT Press, 2018.
+
+\bibitem{ref6}
+C. E. Shannon, ``A mathematical theory of communication,'' \textit{The Bell System Technical Journal}, vol. 27, no. 3, pp. 379--423, Jul. 1948.
+
+\bibitem{ref7}
+A. Al-Hourani, S. Kandeepan, and A. Jamalipour, ``Modeling air-to-ground path loss for low altitude platforms in urban environments,'' in \textit{Proc. IEEE Global Communications Conference (GLOBECOM)}, 2014, pp. 2898--2904.
+
+\bibitem{ref8}
+M. Grant and S. Boyd, ``CVX: Matlab software for disciplined convex programming, version 2.1,'' 2014. [Online]. Available: http://cvxr.com/cvx
+
+\bibitem{ref9}
+M. ApS, ``MOSEK optimization toolbox for MATLAB,'' 2019. [Online]. Available: https://www.mosek.com/
+
+\bibitem{ref10}
+Y. Sun, E. Uysal-Biyikoglu, R. D. Yates, C. E. Koksal, and N. B. Shroff, ``Update or wait: How to keep your data fresh,'' \textit{IEEE Transactions on Information Theory}, vol. 63, no. 11, pp. 7492--7508, Nov. 2017.
+
+\bibitem{ref11}
+Y. Liao, ``AoIEnergyUAVTraOpt: UAV trajectory optimization with the average AoI and energy as the objective functions,'' 2022. [Online]. Available: https://github.com/Yuanliaoo/AoIEnergyUAVTraOpt.git
+
+\bibitem{ref13}
+N. Benselloum, ``ML-Based-UAV-Trajectory-Optimization-in-Monitoring-Systems: A simplified approach of optimizing UAV trajectory using machine learning,'' 2024. [Online]. Available: https://github.com/benselloum-nizar/ML-Based-UAV-Trajectory-Optimization-in-Monitoring-Systems
+
+\bibitem{ref14}
+C. Foh, ``UAV-Trajectory-Optimization: UAV trajectory optimization using machine learning algorithms,'' 2024. [Online]. Available: https://github.com/cfoh/UAV-Trajectory-Optimization
+
+\bibitem{ref15}
+M. Benhaddou, ``GitHub profile: marouane10-bh,'' 2024. [Online]. Available: https://github.com/marouane10-bh
+
+\end{thebibliography}
+
+\end{document}

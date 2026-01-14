@@ -1,0 +1,4 @@
+Random & Normal Radius & 137.56 & 7.64 & 1214.89 & 7.64 & 611.26 \\
+Random & Increased Radius & 132.72 & 7.37 & 1691.26 & 7.37 & 849.32 \\
+Hexagon & Normal Radius & 159.17 & 8.84 & 1405.70 & 8.84 & 707.27 \\
+Hexagon & Increased Radius & 148.91 & 8.27 & 1897.59 & 8.27 & 952.93 \\
